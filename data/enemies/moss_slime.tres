@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://7joyxogg1wij"]
+
+[ext_resource type="Script" uid="uid://b1x3lfjhngd4l" path="res://data/enemy_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/pine_herb.tres" id="2_drop"]
+
+[resource]
+script = ExtResource("1_script")
+max_hp = 48.0
+move_speed = 54.0
+chase_range = 150.0
+attack_range = 40.0
+attack_damage = 10.0
+attack_windup = 0.58
+attack_cooldown = 1.05
+drop_item = ExtResource("2_drop")
+drop_chance = 0.8

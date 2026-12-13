@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/projectiles/wind_wave_projectile.gd" id="1_wave"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wave"]
+radius = 12.0
+height = 44.0
+
+[node name="WindWaveProjectile" type="Area2D"]
+collision_layer = 8
+collision_mask = 65
+monitorable = false
+script = ExtResource("1_wave")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CapsuleShape2D_wave")

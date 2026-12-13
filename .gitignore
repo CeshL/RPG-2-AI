@@ -1,0 +1,14 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Art workbench temporary candidates, staging & preview images (kept safely on disk)
+art_workbench/01_candidates/*
+!art_workbench/01_candidates/.gitkeep
+art_workbench/02_staged/*
+!art_workbench/02_staged/.gitkeep
+art_workbench/previews/
+
+# OS / editor noise
+Thumbs.db
+.DS_Store

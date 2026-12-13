@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "tide_triple_bow"
+display_name = "潮汐三连猎弓"
+category = "ranged"
+is_rare = true
+icon_id = "tide_triple_bow"
+description = "月牙港船匠木艺与蓝晶弓弦合制的双槽短弓，满弦释放瞬间可借海流共鸣齐射三箭。"
+perk_text = "副手弓质变：箭矢伤害 +3，满弓射击与瞬发反击箭升级为扇形三连齐射！"
+equip_slot = "ranged"
+ranged_damage_bonus = 3.0
+ranged_multishot_count = 3
+ranged_spread_degrees = 12.0

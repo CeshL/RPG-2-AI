@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "pine_herb"
+display_name = "松林草药"
+category = "material"
+is_rare = false
+icon_id = "pine_herb"
+description = "生长在风鸣悬崖与松林溪谷间的清香草药，可交给镇上炼药或调配回血药水。"
+perk_text = "普通采集素材"

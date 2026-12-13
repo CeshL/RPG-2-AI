@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "ancient_tree_charm"
+display_name = "古树护符"
+category = "accessory"
+is_rare = true
+icon_id = "ancient_tree_charm"
+description = "以松林溪谷百年树心雕琢而成的翠绿护符，隐约流淌着温暖林风的气息。"
+perk_text = "饰品词条：生命持续恢复（+2 HP/秒）"
+equip_slot = "accessory"
+hp_regen_per_sec = 2.0

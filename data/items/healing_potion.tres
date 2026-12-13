@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "healing_potion"
+display_name = "松露回春药剂"
+category = "consumable"
+is_rare = false
+icon_id = "healing_potion"
+heal_amount = 45.0
+description = "以松林草药与清晨甘露熬制的琥珀红药剂，饮下后暖流迅速抚平伤痛。"
+perk_text = "按 [F] 慢走举瓶饮用，恢复 45 点生命（可随时翻滚打断不扣药）"
+equip_slot = "none"

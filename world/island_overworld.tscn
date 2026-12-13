@@ -1,0 +1,40 @@
+[gd_scene format=3 uid="uid://eoyke7ud4ynk"]
+
+[ext_resource type="Script" uid="uid://du3tarayw66la" path="res://world/island_overworld.gd" id="1_overworld"]
+[ext_resource type="PackedScene" path="res://world/chunks/windsong_cliff_chunk.tscn" id="2_cliff"]
+[ext_resource type="PackedScene" path="res://world/chunks/pine_valley_chunk.tscn" id="3_valley"]
+[ext_resource type="PackedScene" path="res://world/chunks/crescent_harbor_chunk.tscn" id="7_harbor"]
+[ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="4_player"]
+[ext_resource type="Script" uid="uid://cm1n5l3je2wsq" path="res://world/common/follow_camera.gd" id="5_camera"]
+[ext_resource type="PackedScene" path="res://ui/test_hud.tscn" id="6_hud"]
+
+[node name="IslandOverworld" type="Node2D" unique_id=198951961]
+script = ExtResource("1_overworld")
+
+[node name="HorizonBackdrop" type="Node2D" parent="." unique_id=1654202112]
+z_index = -20
+
+[node name="WorldChunks" type="Node2D" parent="." unique_id=1567950255]
+y_sort_enabled = true
+
+[node name="WindsongCliffChunk" parent="WorldChunks" unique_id=1923237190 instance=ExtResource("2_cliff")]
+position = Vector2(0, 128)
+
+[node name="PineValleyChunk" parent="WorldChunks" unique_id=100359656 instance=ExtResource("3_valley")]
+position = Vector2(960, 128)
+
+[node name="CrescentHarborChunk" parent="WorldChunks" instance=ExtResource("7_harbor")]
+position = Vector2(2112, 128)
+
+[node name="Player" parent="WorldChunks" unique_id=1677675916 instance=ExtResource("4_player")]
+position = Vector2(248, 304)
+
+[node name="EffectsLayer" type="Node2D" parent="." unique_id=785305613]
+z_index = 20
+
+[node name="FollowCamera" type="Camera2D" parent="." unique_id=435485541]
+position = Vector2(248, 304)
+script = ExtResource("5_camera")
+target_path = NodePath("../WorldChunks/Player")
+
+[node name="TestHud" parent="." unique_id=53831509 instance=ExtResource("6_hud")]

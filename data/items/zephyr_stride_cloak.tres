@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "zephyr_stride_cloak"
+display_name = "疾风滑步斗篷"
+category = "cloak"
+is_rare = true
+icon_id = "zephyr_stride_cloak"
+description = "以松林草药熏染、蓝晶丝线织边的轻盈旅人斗篷，迎风翻滚时轻若飞燕，步履毫不费力。"
+perk_text = "斗篷质变：翻滚距离增加、翻滚与疾跑耐力消耗 -35%，极限闪避反击窗 +0.7s！"
+equip_slot = "cloak"
+dodge_speed_bonus = 46.0
+dodge_duration_bonus = 0.03
+stamina_cost_multiplier = 0.65
+perfect_dodge_window_bonus = 0.7

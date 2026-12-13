@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "gale_cleaver_blade"
+display_name = "风鸣裂空剑"
+category = "weapon"
+is_rare = true
+icon_id = "gale_cleaver_blade"
+description = "巴尔多以松林蓝晶矿淬炼出的青锋长剑，挥斩满蓄时剑脊共鸣，可劈开海风射出锐利风刃。"
+perk_text = "主武器质变：轻击 +6 / 重斩 +10，满蓄重斩与极限反击额外射出穿透青白风刃波！"
+equip_slot = "weapon"
+melee_damage_bonus = 6.0
+charged_damage_bonus = 10.0
+charged_wind_wave = true

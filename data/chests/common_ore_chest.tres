@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ChestData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/chest_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/blue_crystal_ore.tres" id="2_item"]
+
+[resource]
+script = ExtResource("1_script")
+is_rare_chest = false
+reward_item = ExtResource("2_item")
+reward_count = 2

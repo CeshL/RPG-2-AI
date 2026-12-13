@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ForgeRecipeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/forge_recipe_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/zephyr_stride_cloak.tres" id="2_item"]
+
+[resource]
+script = ExtResource("1_script")
+recipe_id = "recipe_zephyr_cloak"
+result_item = ExtResource("2_item")
+cost_item_1_id = "blue_crystal_ore"
+cost_item_1_count = 2
+cost_item_2_id = "pine_herb"
+cost_item_2_count = 3
+sort_order = 3

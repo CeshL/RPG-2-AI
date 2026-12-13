@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/props/door_portal.gd" id="1_door"]
+[ext_resource type="Script" path="res://core/interaction/interactable.gd" id="2_inter"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_inter"]
+size = Vector2(44, 30)
+
+[node name="DoorPortal" type="Node2D"]
+script = ExtResource("1_door")
+
+[node name="MatSprite" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+
+[node name="Interactable" type="Area2D" parent="."]
+collision_layer = 128
+collision_mask = 0
+script = ExtResource("2_inter")
+prompt_offset = Vector2(0, -34)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactable"]
+shape = SubResource("RectangleShape2D_inter")

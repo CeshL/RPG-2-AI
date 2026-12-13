@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/npcs/town_npc.gd" id="1_npc"]
+[ext_resource type="Script" path="res://core/interaction/interactable.gd" id="2_inter"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 7.5
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_inter"]
+radius = 28.0
+
+[node name="TownNpc" type="CharacterBody2D"]
+collision_layer = 1
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1_npc")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(0, 2)
+texture_filter = 1
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, -22)
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -3)
+shape = SubResource("CircleShape2D_body")
+
+[node name="Interactable" type="Area2D" parent="."]
+position = Vector2(0, -10)
+collision_layer = 128
+collision_mask = 0
+script = ExtResource("2_inter")
+prompt_offset = Vector2(0, -44)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactable"]
+shape = SubResource("CircleShape2D_inter")
+
+[node name="NameLabel" type="Label" parent="."]
+offset_left = -48.0
+offset_top = -50.0
+offset_right = 48.0
+offset_bottom = -36.0
+theme_override_colors/font_color = Color(0.97, 0.94, 0.84, 0.95)
+theme_override_colors/font_outline_color = Color(0.08, 0.1, 0.14, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 8
+text = "镇民"
+horizontal_alignment = 1
+
+[node name="MarkerLabel" type="Label" parent="."]
+visible = false
+offset_left = -16.0
+offset_top = -64.0
+offset_right = 16.0
+offset_bottom = -48.0
+theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.1, 0.14, 0.95)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "!"
+horizontal_alignment = 1

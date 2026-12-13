@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/woodland_enemy.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://core/combat/hurtbox.gd" id="2_hurtbox"]
+[ext_resource type="Script" path="res://core/combat/hitbox.gd" id="3_hitbox"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 7.5
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hurt"]
+radius = 13.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_atk"]
+radius = 14.0
+
+[node name="WoodlandEnemy" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 5
+motion_mode = 1
+script = ExtResource("1_enemy")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(0, 1)
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -4)
+shape = SubResource("CircleShape2D_body")
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="Sprite" type="Sprite2D" parent="VisualPivot"]
+position = Vector2(0, -18)
+
+[node name="AlertLabel" type="Label" parent="VisualPivot"]
+visible = false
+offset_left = -8.0
+offset_top = -44.0
+offset_right = 8.0
+offset_bottom = -28.0
+theme_override_colors/font_color = Color(1, 0.38, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.08, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "!"
+horizontal_alignment = 1
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 64
+collision_mask = 8
+script = ExtResource("2_hurtbox")
+actor_path = NodePath("..")
+
+[node name="HurtShape" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -14)
+shape = SubResource("CircleShape2D_hurt")
+
+[node name="AttackPivot" type="Node2D" parent="."]
+position = Vector2(0, -10)
+
+[node name="AttackHitbox" type="Area2D" parent="AttackPivot"]
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("3_hitbox")
+
+[node name="AtkShape" type="CollisionShape2D" parent="AttackPivot/AttackHitbox"]
+position = Vector2(20, 0)
+shape = SubResource("CircleShape2D_atk")
+
+[node name="HpBarBg" type="ColorRect" parent="."]
+visible = false
+offset_left = -13.0
+offset_top = -36.0
+offset_right = 13.0
+offset_bottom = -32.0
+color = Color(0.12, 0.14, 0.18, 0.9)
+
+[node name="HpBarFill" type="ColorRect" parent="HpBarBg"]
+offset_left = 1.0
+offset_top = 1.0
+offset_right = 25.0
+offset_bottom = 3.0
+color = Color(0.92, 0.35, 0.32, 1)

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://ca8mpv6xx5wjp"]
+
+[ext_resource type="Script" uid="uid://b1x3lfjhngd4l" path="res://data/enemy_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/blue_crystal_ore.tres" id="2_drop"]
+
+[resource]
+script = ExtResource("1_script")
+enemy_id = "forest_goblin"
+display_name = "林地哥布林巡逻兵"
+enemy_type = "goblin"
+max_hp = 72.0
+move_speed = 76.0
+chase_range = 175.0
+attack_damage = 15.0
+attack_windup = 0.54
+attack_cooldown = 0.95
+knockback_resistance = 0.15
+drop_item = ExtResource("2_drop")
+drop_chance = 0.85

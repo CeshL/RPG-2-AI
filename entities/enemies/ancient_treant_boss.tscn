@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/ancient_treant_boss.gd" id="1_boss"]
+[ext_resource type="Script" path="res://core/combat/hurtbox.gd" id="2_hurtbox"]
+[ext_resource type="Script" path="res://core/combat/hitbox.gd" id="3_hitbox"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 15.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurt"]
+radius = 21.0
+height = 56.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_slam"]
+radius = 34.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_nova"]
+radius = 62.0
+
+[node name="AncientTreantBoss" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 5
+motion_mode = 1
+script = ExtResource("1_boss")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(0, 3)
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -5)
+shape = SubResource("CircleShape2D_body")
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="Sprite" type="Sprite2D" parent="VisualPivot"]
+position = Vector2(0, -38)
+
+[node name="AlertLabel" type="Label" parent="VisualPivot"]
+visible = false
+offset_left = -14.0
+offset_top = -86.0
+offset_right = 14.0
+offset_bottom = -66.0
+theme_override_colors/font_color = Color(1, 0.45, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.08, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "!!"
+horizontal_alignment = 1
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 64
+collision_mask = 8
+script = ExtResource("2_hurtbox")
+actor_path = NodePath("..")
+
+[node name="HurtShape" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -28)
+shape = SubResource("CapsuleShape2D_hurt")
+
+[node name="SlamPivot" type="Node2D" parent="."]
+position = Vector2(0, -10)
+
+[node name="SlamHitbox" type="Area2D" parent="SlamPivot"]
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("3_hitbox")
+
+[node name="SlamShape" type="CollisionShape2D" parent="SlamPivot/SlamHitbox"]
+position = Vector2(28, 0)
+shape = SubResource("CircleShape2D_slam")
+
+[node name="NovaHitbox" type="Area2D" parent="."]
+position = Vector2(0, -10)
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("3_hitbox")
+
+[node name="NovaShape" type="CollisionShape2D" parent="NovaHitbox"]
+shape = SubResource("CircleShape2D_nova")

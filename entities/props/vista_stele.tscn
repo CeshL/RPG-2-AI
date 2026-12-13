@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/props/vista_stele.gd" id="1_stele"]
+[ext_resource type="Script" path="res://core/interaction/interactable.gd" id="2_interactable"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(22, 12)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 30.0
+
+[node name="VistaStele" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_stele")
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(0, 2)
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, -26)
+
+[node name="Interactable" type="Area2D" parent="."]
+script = ExtResource("2_interactable")
+prompt_text = "眺望远方 · 风鸣石碑"
+prompt_offset = Vector2(0, -56)
+
+[node name="InteractShape" type="CollisionShape2D" parent="Interactable"]
+position = Vector2(0, -10)
+shape = SubResource("CircleShape2D_interact")

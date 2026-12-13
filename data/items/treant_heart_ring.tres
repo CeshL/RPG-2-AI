@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "treant_heart_ring"
+display_name = "古树之心指环"
+category = "accessory"
+is_rare = true
+icon_id = "treant_heart_ring"
+description = "净化古林守卫树精后凝结的千年木心指环，佩戴者兼具古木生机与破风锋芒。"
+perk_text = "饰品词条：近战/远程 +5（蓄力重斩 +10）| 反击窗 +0.4s | 持续回血 +3/秒"
+equip_slot = "accessory"
+melee_damage_bonus = 5.0
+charged_damage_bonus = 10.0
+ranged_damage_bonus = 5.0
+perfect_dodge_window_bonus = 0.4
+hp_regen_per_sec = 3.0

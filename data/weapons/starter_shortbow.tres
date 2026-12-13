@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RangedWeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/ranged_weapon_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+weapon_name = "海风短弓"
+quick_damage = 11.0
+charged_damage = 26.0
+arrow_speed = 340.0
+charged_arrow_speed = 480.0
+charge_time = 0.45
+stamina_cost = 9.0
+move_speed_multiplier = 0.48
+max_lifetime = 1.4
+knockback_force = 85.0
+charged_knockback_force = 180.0
+pierce_on_charge = true

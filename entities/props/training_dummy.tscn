@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/props/training_dummy.gd" id="1_dummy"]
+[ext_resource type="Script" path="res://core/combat/hurtbox.gd" id="2_hurtbox"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_col"]
+radius = 8.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurt"]
+radius = 10.0
+height = 28.0
+
+[node name="TrainingDummy" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_dummy")
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -3)
+shape = SubResource("CircleShape2D_col")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(0, 1)
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="Sprite" type="Sprite2D" parent="VisualPivot"]
+position = Vector2(0, -20)
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 64
+collision_mask = 8
+script = ExtResource("2_hurtbox")
+actor_path = NodePath("..")
+
+[node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -18)
+shape = SubResource("CapsuleShape2D_hurt")
+
+[node name="HpBarBg" type="ColorRect" parent="."]
+visible = false
+offset_left = -14.0
+offset_top = -46.0
+offset_right = 14.0
+offset_bottom = -42.0
+color = Color(0.11, 0.13, 0.16, 0.82)
+
+[node name="HpBarFill" type="ColorRect" parent="HpBarBg"]
+layout_mode = 0
+offset_left = 1.0
+offset_top = 1.0
+offset_right = 27.0
+offset_bottom = 3.0
+color = Color(0.89, 0.34, 0.3, 1)

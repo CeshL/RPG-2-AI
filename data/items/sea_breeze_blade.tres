@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "sea_breeze_blade"
+display_name = "海风轻剑"
+category = "weapon"
+is_rare = true
+icon_id = "sea_breeze_blade"
+description = "月牙港老铁匠早年遗落在溪谷高台的精钢佩剑，剑身轻薄却锋芒十足。"
+perk_text = "主武器词条：轻击伤害 +4，蓄力重斩伤害 +8"
+equip_slot = "weapon"
+melee_damage_bonus = 4.0
+charged_damage_bonus = 8.0

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "blue_crystal_ore"
+display_name = "松林蓝晶矿"
+category = "material"
+is_rare = false
+icon_id = "blue_crystal_ore"
+description = "溪谷岩石间凝结的微光矿石，月牙港镇铁匠最钟爱的锻造原料。"
+perk_text = "锻造核心素材"
