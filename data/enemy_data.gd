@@ -4,7 +4,7 @@ extends Resource
 
 @export var enemy_id: String = "moss_slime"
 @export var display_name: String = "苔藓史莱姆"
-@export_enum("slime", "goblin") var enemy_type: String = "slime"
+@export_enum("slime", "goblin", "crab") var enemy_type: String = "slime"
 @export var max_hp: float = 45.0
 @export var move_speed: float = 56.0
 @export var chase_range: float = 155.0

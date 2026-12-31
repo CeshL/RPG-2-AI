@@ -47,7 +47,7 @@ func _build_ui() -> void:
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(544, 294)
-	card.add_theme_stylebox_override("panel", _make_style(Color(0.09, 0.11, 0.16, 0.97), Color(0.90, 0.78, 0.50, 0.88), 2))
+	UiNinePatchTheme.apply_panel_style(card, UiNinePatchTheme.make_panel_main())
 	center.add_child(card)
 
 	var margin := MarginContainer.new()
@@ -75,13 +75,13 @@ func _build_ui() -> void:
 	var resume_btn := Button.new()
 	resume_btn.text = "▶ 继续冒险 [Esc]"
 	resume_btn.add_theme_font_size_override("font_size", 8)
-	resume_btn.add_theme_stylebox_override("normal", _make_style(Color(0.16, 0.28, 0.34, 0.95), Color("#7ef5ff"), 1))
+	UiNinePatchTheme.apply_button_styles(resume_btn, true, Vector2(10, 4))
 	resume_btn.pressed.connect(close_panel)
 	header.add_child(resume_btn)
 
 	# 当前旅途状态摘要条
 	var status_panel := PanelContainer.new()
-	status_panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.12, 0.15, 0.92), Color(0.45, 0.72, 0.82, 0.55), 1))
+	UiNinePatchTheme.apply_panel_style(status_panel, UiNinePatchTheme.make_slot_normal(Vector2(8, 5), Color(0.90, 0.98, 1.0, 1.0)))
 	root_v.add_child(status_panel)
 
 	_status_label = Label.new()
@@ -140,14 +140,8 @@ func _refresh() -> void:
 		var exists: bool = bool(meta.get("exists", false))
 
 		var row_panel := PanelContainer.new()
-		row_panel.add_theme_stylebox_override(
-			"panel",
-			_make_style(
-				Color(0.11, 0.14, 0.20, 0.94) if exists else Color(0.08, 0.10, 0.14, 0.86),
-				Color(0.76, 0.68, 0.48, 0.65) if exists else Color(0.36, 0.42, 0.50, 0.45),
-				1
-			)
-		)
+		var row_mod: Color = Color.WHITE if exists else Color(0.78, 0.80, 0.86, 0.84)
+		UiNinePatchTheme.apply_panel_style(row_panel, UiNinePatchTheme.make_slot_normal(Vector2(9, 6), row_mod))
 		_slots_box.add_child(row_panel)
 
 		var hbox := HBoxContainer.new()
@@ -190,7 +184,7 @@ func _refresh() -> void:
 		save_btn.text = "💾 覆盖保存" if exists else "💾 写入存档"
 		save_btn.custom_minimum_size = Vector2(82, 28)
 		save_btn.add_theme_font_size_override("font_size", 8)
-		save_btn.add_theme_stylebox_override("normal", _make_style(Color(0.18, 0.30, 0.22, 0.95), Color("#7dff9b"), 1))
+		UiNinePatchTheme.apply_button_styles(save_btn, false, Vector2(8, 4), Color(0.86, 1.0, 0.88, 1.0), Color(0.90, 1.0, 0.92, 1.0))
 		save_btn.pressed.connect(func() -> void: _on_save_slot(cur_slot))
 		hbox.add_child(save_btn)
 
@@ -199,8 +193,7 @@ func _refresh() -> void:
 		load_btn.custom_minimum_size = Vector2(78, 28)
 		load_btn.add_theme_font_size_override("font_size", 8)
 		load_btn.disabled = not exists
-		if exists:
-			load_btn.add_theme_stylebox_override("normal", _make_style(Color(0.18, 0.24, 0.36, 0.95), Color("#7ef5ff"), 1))
+		UiNinePatchTheme.apply_button_styles(load_btn, exists)
 		load_btn.pressed.connect(func() -> void: _on_load_slot(cur_slot))
 		hbox.add_child(load_btn)
 
@@ -212,10 +205,10 @@ func _refresh_new_game_btn() -> void:
 		return
 	if _confirm_new_game:
 		_new_game_btn.text = "⚠ 再点一次确认重开新档"
-		_new_game_btn.add_theme_stylebox_override("normal", _make_style(Color(0.45, 0.14, 0.14, 0.96), Color("#ff7b7b"), 1))
+		UiNinePatchTheme.apply_button_styles(_new_game_btn, true, Vector2(8, 4), Color(1.0, 0.56, 0.54, 1.0), Color(1.0, 0.64, 0.62, 1.0))
 	else:
 		_new_game_btn.text = "🔄 重开新旅程"
-		_new_game_btn.add_theme_stylebox_override("normal", _make_style(Color(0.16, 0.14, 0.18, 0.92), Color(0.62, 0.48, 0.48, 0.65), 1))
+		UiNinePatchTheme.apply_button_styles(_new_game_btn, false, Vector2(8, 4), Color(1.0, 0.88, 0.88, 1.0), Color(1.0, 0.72, 0.72, 1.0))
 
 
 func _on_save_slot(slot_idx: int) -> void:
@@ -252,22 +245,3 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		close_panel()
 		get_viewport().set_input_as_handled()
-
-
-func _make_style(bg: Color, border: Color, bw: int = 1) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.border_width_left = bw
-	sb.border_width_right = bw
-	sb.border_width_top = bw
-	sb.border_width_bottom = bw
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 5.0
-	sb.content_margin_bottom = 5.0
-	return sb

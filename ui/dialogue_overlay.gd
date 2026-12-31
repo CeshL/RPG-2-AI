@@ -8,6 +8,7 @@ const PORTRAIT_MAX_HEIGHT: float = 168.0
 const PORTRAIT_BASE_BOTTOM: float = -14.0
 
 var _panel: PanelContainer = null
+var _content_margin: MarginContainer = null
 var _portrait_rect: TextureRect = null
 var _portrait_tween: Tween = null
 var _last_portrait_id: String = ""
@@ -28,6 +29,7 @@ var _choice_buttons: Array[Button] = []
 var _char_progress: float = 0.0
 var _open_time_msec: int = 0
 var _showing_choices: bool = false
+var _instant_text: bool = false
 
 
 func _ready() -> void:
@@ -54,21 +56,21 @@ func _build_ui() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.custom_minimum_size = Vector2(572.0, 114.0)
 	_reset_panel_bounds()
-	_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.09, 0.11, 0.15, 0.95), Color(0.86, 0.76, 0.52, 0.88), 2))
+	UiNinePatchTheme.apply_panel_style(_panel, UiNinePatchTheme.make_panel_main())
 	add_child(_panel)
 
-	var margin := MarginContainer.new()
+	_content_margin = MarginContainer.new()
 	# 左侧预留 142px 供方案 B 透明底破框半身立绘站位（头顶破出对话框上沿，底边对齐内下沿防悬空）
-	margin.add_theme_constant_override("margin_left", 142)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 6)
-	margin.add_theme_constant_override("margin_bottom", 6)
-	_panel.add_child(margin)
+	_content_margin.add_theme_constant_override("margin_left", 142)
+	_content_margin.add_theme_constant_override("margin_right", 14)
+	_content_margin.add_theme_constant_override("margin_top", 10)
+	_content_margin.add_theme_constant_override("margin_bottom", 10)
+	_panel.add_child(_content_margin)
 
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.add_theme_constant_override("separation", 3)
-	margin.add_child(right_col)
+	_content_margin.add_child(right_col)
 
 	_speaker_label = Label.new()
 	_speaker_label.add_theme_font_size_override("font_size", 11)
@@ -164,6 +166,7 @@ func _on_dialogue_requested(payload: Dictionary) -> void:
 	if _lines.is_empty():
 		_lines = ["……"]
 	_choices = payload.get("choices", [])
+	_instant_text = bool(payload.get("instant_text", false))
 	_line_idx = 0
 	_selected_choice = 0
 	_showing_choices = false
@@ -198,6 +201,19 @@ func _parse_line(raw_line: Variant) -> Dictionary:
 
 
 func _apply_line_portrait(pid: String, expr: String) -> void:
+	if pid == "none":
+		if _portrait_tween != null and _portrait_tween.is_valid():
+			_portrait_tween.kill()
+			_portrait_tween = null
+		_portrait_rect.visible = false
+		_portrait_rect.texture = null
+		_last_portrait_id = ""
+		_last_portrait_key = ""
+		if _content_margin != null:
+			_content_margin.add_theme_constant_override("margin_left", 16)
+		return
+	if _content_margin != null:
+		_content_margin.add_theme_constant_override("margin_left", 142)
 	var norm_expr: String = expr.strip_edges().to_lower()
 	if norm_expr == "default" or norm_expr == "neutral":
 		norm_expr = ""
@@ -226,8 +242,13 @@ func _show_current_line() -> void:
 	_continue_label.visible = true
 	_reset_panel_bounds()
 	_body_label.text = str(line_data["text"])
-	_body_label.visible_characters = 0
-	_char_progress = 0.0
+	if _instant_text:
+		_body_label.visible_characters = _body_label.text.length()
+		_char_progress = float(_body_label.text.length())
+		_on_line_finished()
+	else:
+		_body_label.visible_characters = 0
+		_char_progress = 0.0
 
 
 func _process(delta: float) -> void:
@@ -277,15 +298,14 @@ func _refresh_choice_highlight() -> void:
 	for i in range(_choice_buttons.size()):
 		var btn := _choice_buttons[i]
 		var raw_label: String = str(_choices[i].get("label", "继续"))
-		if i == _selected_choice:
+		var is_sel: bool = (i == _selected_choice)
+		if is_sel:
 			btn.text = "▶ %s" % raw_label
-			btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.22, 0.32, 0.42, 0.96), Color("#ffe082"), 1, 2.0))
 			btn.add_theme_color_override("font_color", Color("#fff6cc"))
 		else:
 			btn.text = "  %s" % raw_label
-			btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.15, 0.20, 0.9), Color(0.5, 0.56, 0.64, 0.5), 1, 2.0))
 			btn.add_theme_color_override("font_color", Color("#dce3eb"))
-		btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.24, 0.36, 0.46, 0.98), Color("#ffe082"), 1, 2.0))
+		UiNinePatchTheme.apply_button_styles(btn, is_sel, Vector2(8, 3))
 
 
 func _input(event: InputEvent) -> void:
@@ -357,22 +377,3 @@ func _close_dialogue() -> void:
 	visible = false
 	_showing_choices = false
 	EventBus.dialogue_closed.emit()
-
-
-func _make_box_style(bg: Color, border: Color, bw: int = 1, v_margin: float = 3.0) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.border_width_left = bw
-	sb.border_width_right = bw
-	sb.border_width_top = bw
-	sb.border_width_bottom = bw
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = v_margin
-	sb.content_margin_bottom = v_margin
-	return sb

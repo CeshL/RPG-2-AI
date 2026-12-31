@@ -8,6 +8,12 @@
 [ext_resource type="Script" uid="uid://cm1n5l3je2wsq" path="res://world/common/follow_camera.gd" id="5_camera"]
 [ext_resource type="PackedScene" path="res://ui/test_hud.tscn" id="6_hud"]
 
+[ext_resource type="PackedScene" path="res://world/chunks/sea_breeze_cliff_chunk.tscn" id="8_coast"]
+
+[ext_resource type="PackedScene" path="res://world/chunks/harbor_lower_chunk.tscn" id="harbor_lower"]
+[ext_resource type="PackedScene" path="res://world/chunks/golden_windmill_chunk.tscn" id="golden_windmill"]
+[ext_resource type="PackedScene" path="res://world/chunks/whispering_stones_chunk.tscn" id="whispering_stones"]
+
 [node name="IslandOverworld" type="Node2D" unique_id=198951961]
 script = ExtResource("1_overworld")
 
@@ -25,6 +31,18 @@ position = Vector2(960, 128)
 
 [node name="CrescentHarborChunk" parent="WorldChunks" instance=ExtResource("7_harbor")]
 position = Vector2(2112, 128)
+
+[node name="SeaBreezeCliffChunk" parent="WorldChunks" instance=ExtResource("8_coast")]
+position = Vector2(2112, 1184)
+
+[node name="HarborLowerChunk" parent="WorldChunks" instance=ExtResource("harbor_lower")]
+position = Vector2(2112, 704)
+
+[node name="GoldenWindmillChunk" parent="WorldChunks" instance=ExtResource("golden_windmill")]
+position = Vector2(960, 704)
+
+[node name="WhisperingStonesChunk" parent="WorldChunks" instance=ExtResource("whispering_stones")]
+position = Vector2(0, 704)
 
 [node name="Player" parent="WorldChunks" unique_id=1677675916 instance=ExtResource("4_player")]
 position = Vector2(248, 304)

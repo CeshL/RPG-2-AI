@@ -1,7 +1,7 @@
 class_name TestHud
 extends CanvasLayer
 ## 主界面 HUD 总控：血/耐/蓄力条、地名浮标、右上角轻任务追踪、交互提示、Toast、
-## 观景弹窗、方案 C 稀有展示卡、立绘对话、红炉打造台与 Tab 四槽装备栏
+## 方案 C 稀有展示卡、立绘对话、红炉打造台与 Tab 四槽装备栏
 
 @onready var root_control: Control = $Root
 @onready var hp_value_label: Label = $Root/TopLeftPanel/VBox/HpHeader/HpValueLabel
@@ -22,12 +22,6 @@ extends CanvasLayer
 @onready var area_banner_title: Label = $Root/AreaBanner/VBox/BannerTitle
 @onready var area_banner_sub: Label = $Root/AreaBanner/VBox/BannerSub
 @onready var dodge_flash_rect: ColorRect = $Root/DodgeFlashRect
-
-@onready var vista_overlay: Control = $Root/VistaOverlay
-@onready var vista_image: TextureRect = $Root/VistaOverlay/CenterBox/Card/Margin/VBox/VistaImage
-@onready var vista_title: Label = $Root/VistaOverlay/CenterBox/Card/Margin/VBox/TitleRow/VistaTitle
-@onready var vista_subtitle: Label = $Root/VistaOverlay/CenterBox/Card/Margin/VBox/TitleRow/VistaSubtitle
-@onready var vista_desc: Label = $Root/VistaOverlay/CenterBox/Card/Margin/VBox/VistaDesc
 
 @onready var item_overlay: Control = $Root/ItemShowcaseOverlay
 @onready var item_icon: TextureRect = $Root/ItemShowcaseOverlay/CenterBox/Card/Margin/VBox/HeaderRow/IconFrame/ItemIcon
@@ -53,32 +47,29 @@ var _boss_hp_text_label: Label = null
 var _boss_hp_fill: ColorRect = null
 var _boss_lag_fill: ColorRect = null
 var _active_boss_id: String = ""
+var _active_boss_title := ""
 var _boss_target_ratio: float = 1.0
 var _boss_lag_ratio: float = 1.0
 
 var _toast_tween: Tween = null
-var _vista_tween: Tween = null
 var _item_tween: Tween = null
 var _banner_tween: Tween = null
 var _dodge_flash_timer: float = 0.0
 var _current_area_title: String = ""
 var _current_area_sub: String = "无缝东行 → 松林溪谷 → 月牙港镇"
-var _vista_open_time_msec: int = 0
 var _item_open_time_msec: int = 0
 
 
 func _ready() -> void:
-	vista_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vista_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	item_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	item_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	vista_overlay.visible = false
 	item_overlay.visible = false
 	interact_pill.visible = false
 	toast_pill.visible = false
 	charge_bar_bg.visible = false
 	area_banner.visible = false
 
+	_apply_ninepatch_styles()
 	_mount_step_a_overlays()
 	_build_quest_tracker_badge()
 	_build_potion_badge()
@@ -88,7 +79,6 @@ func _ready() -> void:
 	EventBus.player_state_changed.connect(_on_player_state_changed)
 	EventBus.interact_prompt_changed.connect(_on_interact_prompt_changed)
 	EventBus.toast_requested.connect(_on_toast_requested)
-	EventBus.vista_opened.connect(_on_vista_opened)
 	EventBus.area_changed.connect(_on_area_changed)
 	EventBus.item_showcase_opened.connect(_on_item_showcase_opened)
 	EventBus.perfect_dodge_triggered.connect(_on_perfect_dodge_triggered)
@@ -106,8 +96,29 @@ func _ready() -> void:
 	_refresh_potion_badge()
 
 
+func _apply_ninepatch_styles() -> void:
+	var top_left := $Root/TopLeftPanel as PanelContainer
+	UiNinePatchTheme.apply_panel_style(top_left, UiNinePatchTheme.make_panel_hud(Vector2(10, 8)))
+
+	var top_right := $Root/TopRightBadge as PanelContainer
+	UiNinePatchTheme.apply_panel_style(top_right, UiNinePatchTheme.make_panel_hud(Vector2(11, 6)))
+
+	UiNinePatchTheme.apply_panel_style(area_banner, UiNinePatchTheme.make_panel_hud(Vector2(14, 7)))
+
+	# 较矮的单行胶囊改用无内角星的 32x32 九宫格槽框，确保文字清爽不碰角饰
+	var keybind_bar := $Root/KeybindBar as PanelContainer
+	UiNinePatchTheme.apply_panel_style(keybind_bar, UiNinePatchTheme.make_slot_normal(Vector2(10, 4)))
+	UiNinePatchTheme.apply_panel_style(toast_pill, UiNinePatchTheme.make_slot_active(Vector2(10, 4)))
+	UiNinePatchTheme.apply_panel_style(interact_pill, UiNinePatchTheme.make_slot_active(Vector2(10, 4)))
+
+	var item_card := $Root/ItemShowcaseOverlay/CenterBox/Card as PanelContainer
+	UiNinePatchTheme.apply_panel_style(item_card, UiNinePatchTheme.make_panel_main())
+	var item_icon_frame := $Root/ItemShowcaseOverlay/CenterBox/Card/Margin/VBox/HeaderRow/IconFrame as PanelContainer
+	UiNinePatchTheme.apply_panel_style(item_icon_frame, UiNinePatchTheme.make_slot_active(Vector2(5, 5)))
+
+
 func _mount_step_a_overlays() -> void:
-	# 挂载立绘对话、红炉打造台与 Tab 装备栏，并将稀有展示卡与观景窗保持在最顶层
+	# 挂载立绘对话、红炉打造台与 Tab 装备栏，并将稀有展示卡保持在最顶层
 	_dialogue_overlay = DialogueOverlay.new()
 	_dialogue_overlay.name = "DialogueOverlay"
 	root_control.add_child(_dialogue_overlay)
@@ -124,7 +135,6 @@ func _mount_step_a_overlays() -> void:
 	_pause_overlay.name = "PauseSaveOverlay"
 	root_control.add_child(_pause_overlay)
 
-	root_control.move_child(vista_overlay, root_control.get_child_count() - 1)
 	root_control.move_child(item_overlay, root_control.get_child_count() - 1)
 
 
@@ -134,26 +144,11 @@ func _build_quest_tracker_badge() -> void:
 	_quest_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_quest_badge.anchor_left = 1.0
 	_quest_badge.anchor_right = 1.0
-	_quest_badge.offset_left = -224.0
+	_quest_badge.offset_left = -194.0
 	_quest_badge.offset_right = -10.0
-	_quest_badge.offset_top = 48.0
-	_quest_badge.offset_bottom = 84.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.12, 0.16, 0.8)
-	sb.border_color = Color(0.95, 0.78, 0.42, 0.65)
-	sb.border_width_left = 1
-	sb.border_width_right = 1
-	sb.border_width_top = 1
-	sb.border_width_bottom = 1
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	_quest_badge.add_theme_stylebox_override("panel", sb)
+	_quest_badge.offset_top = 68.0
+	_quest_badge.offset_bottom = 106.0
+	UiNinePatchTheme.apply_panel_style(_quest_badge, UiNinePatchTheme.make_panel_hud(Vector2(11, 6)))
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1)
@@ -166,6 +161,7 @@ func _build_quest_tracker_badge() -> void:
 	v.add_child(_quest_title_label)
 
 	_quest_detail_label = Label.new()
+	_quest_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quest_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_quest_detail_label.add_theme_font_size_override("font_size", 8)
 	_quest_detail_label.add_theme_color_override("font_color", Color("#d8e6f0"))
@@ -192,25 +188,10 @@ func _build_potion_badge() -> void:
 	_potion_badge = PanelContainer.new()
 	_potion_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_potion_badge.offset_left = 10.0
-	_potion_badge.offset_top = 82.0
-	_potion_badge.offset_right = 128.0
-	_potion_badge.offset_bottom = 108.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.12, 0.16, 0.80)
-	sb.border_color = Color(0.88, 0.44, 0.42, 0.68)
-	sb.border_width_left = 1
-	sb.border_width_right = 1
-	sb.border_width_top = 1
-	sb.border_width_bottom = 1
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 3.0
-	sb.content_margin_bottom = 3.0
-	_potion_badge.add_theme_stylebox_override("panel", sb)
+	_potion_badge.offset_top = 84.0
+	_potion_badge.offset_right = 132.0
+	_potion_badge.offset_bottom = 112.0
+	UiNinePatchTheme.apply_panel_style(_potion_badge, UiNinePatchTheme.make_panel_hud(Vector2(10, 5)))
 
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 5)
@@ -253,26 +234,11 @@ func _build_boss_bar() -> void:
 	_boss_bar_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_bar_panel.anchor_left = 0.5
 	_boss_bar_panel.anchor_right = 0.5
-	_boss_bar_panel.offset_left = -132.0
-	_boss_bar_panel.offset_right = 132.0
+	_boss_bar_panel.offset_left = -134.0
+	_boss_bar_panel.offset_right = 134.0
 	_boss_bar_panel.offset_top = 10.0
-	_boss_bar_panel.offset_bottom = 46.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.09, 0.13, 0.88)
-	sb.border_color = Color(0.92, 0.68, 0.36, 0.85)
-	sb.border_width_left = 1
-	sb.border_width_right = 1
-	sb.border_width_top = 1
-	sb.border_width_bottom = 1
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 5.0
-	sb.content_margin_bottom = 6.0
-	_boss_bar_panel.add_theme_stylebox_override("panel", sb)
+	_boss_bar_panel.offset_bottom = 48.0
+	UiNinePatchTheme.apply_panel_style(_boss_bar_panel, UiNinePatchTheme.make_panel_hud(Vector2(12, 7)))
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
@@ -315,6 +281,7 @@ func _build_boss_bar() -> void:
 
 func _on_boss_engaged(boss_id: String, boss_title: String, current_hp: float, max_hp: float, is_enraged: bool) -> void:
 	_active_boss_id = boss_id
+	_active_boss_title = boss_title
 	var ratio: float = clampf(current_hp / maxf(1.0, max_hp), 0.0, 1.0)
 	_boss_target_ratio = ratio
 	_boss_lag_ratio = ratio
@@ -329,11 +296,10 @@ func _on_boss_engaged(boss_id: String, boss_title: String, current_hp: float, ma
 func _on_boss_hp_updated(boss_id: String, current_hp: float, max_hp: float, is_enraged: bool) -> void:
 	if not _active_boss_id.is_empty() and boss_id != _active_boss_id:
 		return
-	var title_base := "古林守卫 · 苍苔树精"
 	_boss_target_ratio = clampf(current_hp / maxf(1.0, max_hp), 0.0, 1.0)
 	if _boss_lag_ratio < _boss_target_ratio:
 		_boss_lag_ratio = _boss_target_ratio
-	_apply_boss_bar_visual(title_base, current_hp, max_hp, is_enraged)
+	_apply_boss_bar_visual(_active_boss_title, current_hp, max_hp, is_enraged)
 
 
 func _on_boss_bar_hidden(boss_id: String) -> void:
@@ -358,7 +324,7 @@ func _apply_boss_bar_visual(boss_title: String, current_hp: float, max_hp: float
 		_boss_name_label.add_theme_color_override("font_color", Color("#ff9852"))
 		_boss_hp_fill.color = Color(0.95, 0.36, 0.16, 1.0)
 	else:
-		_boss_name_label.text = "🌳 %s" % boss_title
+		_boss_name_label.text = boss_title
 		_boss_name_label.add_theme_color_override("font_color", Color("#ffe6a3"))
 		_boss_hp_fill.color = Color(0.86, 0.25, 0.24, 1.0)
 	_boss_hp_text_label.text = "%d / %d" % [int(ceil(current_hp)), int(round(max_hp))]
@@ -370,11 +336,19 @@ func _update_toast_offset_for_boss_bar(boss_visible: bool) -> void:
 	if toast_pill == null:
 		return
 	if boss_visible:
-		toast_pill.offset_top = 50.0
-		toast_pill.offset_bottom = 72.0
+		toast_pill.offset_left = -122.0
+		toast_pill.offset_right = 122.0
+		toast_pill.offset_top = 54.0
+		toast_pill.offset_bottom = 76.0
+		area_banner.offset_top = 98.0
+		area_banner.offset_bottom = 141.0
 	else:
+		toast_pill.offset_left = -130.0
+		toast_pill.offset_right = 130.0
 		toast_pill.offset_top = 12.0
 		toast_pill.offset_bottom = 34.0
+		area_banner.offset_top = 54.0
+		area_banner.offset_bottom = 97.0
 
 
 func _process(delta: float) -> void:
@@ -414,28 +388,14 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	# 2. 观景远眺弹窗
-	if vista_overlay.visible:
-		if Time.get_ticks_msec() - _vista_open_time_msec < 180:
-			return
-		var should_close: bool = (
-			event.is_action_pressed("interact")
-			or event.is_action_pressed("pause")
-			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed)
-		)
-		if should_close:
-			_close_vista()
-			get_viewport().set_input_as_handled()
-		return
-
-	# 3. Tab 开关四槽装备与行囊面板（当无其他弹窗阻挡时开启）
+	# 2. Tab 开关四槽装备与行囊面板（当无其他弹窗阻挡时开启）
 	if event.is_action_pressed("toggle_menu") and _inventory_overlay != null:
 		if not _inventory_overlay.visible and not GameState.is_input_locked():
 			_inventory_overlay.open_panel()
 			get_viewport().set_input_as_handled()
 		return
 
-	# 4. Esc 呼出暂停与 3 槽位本地 JSON 存档菜单（带 150ms 关窗防穿透保护，绝不在关其他弹窗同帧套娃弹起）
+	# 3. Esc 呼出暂停与 3 槽位本地 JSON 存档菜单（带 150ms 关窗防穿透保护，绝不在关其他弹窗同帧套娃弹起）
 	if event.is_action_pressed("pause") and _pause_overlay != null:
 		if not _pause_overlay.visible and not GameState.is_input_locked() and not GameState.was_modal_closed_recently(150):
 			_pause_overlay.open_panel()
@@ -507,46 +467,6 @@ func _on_toast_requested(message: String) -> void:
 	_toast_tween.tween_interval(2.0)
 	_toast_tween.tween_property(toast_pill, "modulate:a", 0.0, 0.35)
 	_toast_tween.tween_callback(func() -> void: toast_pill.visible = false)
-
-
-func _on_vista_opened(vista_id: String, title: String, subtitle: String, description: String, image_path: String) -> void:
-	vista_title.text = title
-	vista_subtitle.text = subtitle
-	vista_desc.text = description
-	var vista_paths: Array = [
-		"res://assets/vistas/%s.png" % vista_id,
-		"res://assets/vistas/%s.webp" % vista_id,
-		"res://assets/vistas/%s.jpg" % vista_id,
-		image_path,
-	]
-	for raw_path in vista_paths:
-		var path := str(raw_path)
-		if not path.is_empty() and ResourceLoader.exists(path):
-			var tex := ResourceLoader.load(path)
-			if tex is Texture2D:
-				vista_image.texture = tex as Texture2D
-				break
-
-	interact_pill.visible = false
-	vista_overlay.visible = true
-	vista_overlay.modulate.a = 0.0
-	_vista_open_time_msec = Time.get_ticks_msec()
-
-	if _vista_tween != null and _vista_tween.is_valid():
-		_vista_tween.kill()
-	_vista_tween = create_tween()
-	_vista_tween.tween_property(vista_overlay, "modulate:a", 1.0, 0.28)
-
-
-func _close_vista() -> void:
-	if _vista_tween != null and _vista_tween.is_valid():
-		_vista_tween.kill()
-	_vista_tween = create_tween()
-	_vista_tween.tween_property(vista_overlay, "modulate:a", 0.0, 0.2)
-	_vista_tween.tween_callback(func() -> void:
-		vista_overlay.visible = false
-		EventBus.vista_closed.emit()
-	)
 
 
 func _on_item_showcase_opened(item: ItemData, count: int) -> void:

@@ -40,12 +40,8 @@ func _ready() -> void:
 	GameState.next_spawn_id = "default"
 
 	camera.set_target(player)
-	camera.limit_left = 0
-	camera.limit_top = 0
-	camera.limit_right = 640
-	camera.limit_bottom = 360
-	camera.global_position = Vector2(320, 180)
-	camera.reset_smoothing()
+	camera.set_map_bounds(Rect2(0, 0, 640, 360))
+	camera.snap_to_target()
 
 	EventBus.floating_text_requested.connect(_on_floating_text_requested)
 	EventBus.quest_updated.connect(_on_quest_or_inventory_changed)
@@ -62,13 +58,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var lit: bool = GameState.get_quest_stage("blacksmith_ore") == "completed"
 	_fire_timer += delta
-	if _fire_timer >= (0.24 if lit else 0.55):
+	if _fire_timer >= (0.18 if lit else 0.55):
 		_fire_timer = 0.0
-		_fire_frame = (_fire_frame + 1) % 2
+		_fire_frame = (_fire_frame + 1) % (3 if lit else 2)
 		if _furnace_sprite != null:
 			_furnace_sprite.texture = PixelArtTown.get_red_furnace_frame(lit, _fire_frame)
 		if _furnace_glow != null:
-			_furnace_glow.color.a = (0.16 if _fire_frame == 0 else 0.11) if lit else 0.04
+			var lit_alphas := [0.16, 0.12, 0.14]
+			_furnace_glow.color.a = lit_alphas[_fire_frame % 3] if lit else 0.04
 
 	if lit:
 		_ember_timer -= delta
@@ -80,8 +77,8 @@ func _process(delta: float) -> void:
 func _build_room_geometry() -> void:
 	# 室内外深暖背景底板
 	var bg := ColorRect.new()
-	bg.position = Vector2(-64, -64)
-	bg.size = Vector2(768, 488)
+	bg.position = Vector2(-1280, -720)
+	bg.size = Vector2(3200, 1800)
 	bg.color = Color("#171214")
 	room_floor.add_child(bg)
 

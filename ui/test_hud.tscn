@@ -2,50 +2,6 @@
 
 [ext_resource type="Script" path="res://ui/test_hud.gd" id="1_hud"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.09, 0.12, 0.16, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.84, 0.78, 0.62, 0.55)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 8.0
-content_margin_top = 6.0
-content_margin_right = 8.0
-content_margin_bottom = 6.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
-bg_color = Color(0.08, 0.11, 0.15, 0.86)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.55, 0.86, 0.94, 0.75)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vista_card"]
-bg_color = Color(0.09, 0.11, 0.15, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.85, 0.77, 0.56, 0.8)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 [node name="TestHud" type="CanvasLayer"]
 layer = 10
 script = ExtResource("1_hud")
@@ -73,10 +29,9 @@ color = Color(0.38, 0.92, 1, 0)
 layout_mode = 0
 offset_left = 10.0
 offset_top = 10.0
-offset_right = 152.0
+offset_right = 154.0
 offset_bottom = 72.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Root/TopLeftPanel"]
 layout_mode = 2
@@ -150,13 +105,12 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -168.0
+offset_left = -180.0
 offset_top = 10.0
 offset_right = -10.0
 offset_bottom = 44.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Root/TopRightBadge"]
 layout_mode = 2
@@ -171,6 +125,7 @@ horizontal_alignment = 2
 
 [node name="SpecHint" type="Label" parent="Root/TopRightBadge/VBox"]
 layout_mode = 2
+autowrap_mode = 3
 theme_override_colors/font_color = Color(0.7, 0.78, 0.84, 0.9)
 theme_override_font_sizes/font_size = 8
 text = "基准 640×360 | 32px 瓦片 | 64px 角色"
@@ -188,10 +143,10 @@ offset_right = 130.0
 offset_bottom = 34.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
 
 [node name="ToastLabel" type="Label" parent="Root/ToastPill"]
 layout_mode = 2
+autowrap_mode = 3
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 theme_override_font_sizes/font_size = 9
 text = "提示"
@@ -204,12 +159,11 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -118.0
-offset_top = 46.0
+offset_top = 54.0
 offset_right = 118.0
-offset_bottom = 84.0
+offset_bottom = 97.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Root/AreaBanner"]
 layout_mode = 2
@@ -244,7 +198,6 @@ offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
 
 [node name="InteractLabel" type="Label" parent="Root/InteractPill"]
 layout_mode = 2
@@ -264,90 +217,12 @@ offset_right = 628.0
 offset_bottom = -8.0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="KeybindText" type="Label" parent="Root/KeybindBar"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.89, 0.91, 0.92, 0.92)
 theme_override_font_sizes/font_size = 8
 text = "WASD 移动 | Space 跳跃 | Shift 翻滚+疾跑 | 左键 近战 | 右键 拉弓 | F 喝药 | E 交互 | Tab 装备 | Esc 存档"
-
-[node name="VistaOverlay" type="Control" parent="Root"]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="DimBg" type="ColorRect" parent="Root/VistaOverlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.04, 0.06, 0.09, 0.78)
-
-[node name="CenterBox" type="CenterContainer" parent="Root/VistaOverlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Card" type="PanelContainer" parent="Root/VistaOverlay/CenterBox"]
-custom_minimum_size = Vector2(540, 314)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_vista_card")
-
-[node name="Margin" type="MarginContainer" parent="Root/VistaOverlay/CenterBox/Card"]
-layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 8
-
-[node name="VBox" type="VBoxContainer" parent="Root/VistaOverlay/CenterBox/Card/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TitleRow" type="HBoxContainer" parent="Root/VistaOverlay/CenterBox/Card/Margin/VBox"]
-layout_mode = 2
-
-[node name="VistaTitle" type="Label" parent="Root/VistaOverlay/CenterBox/Card/Margin/VBox/TitleRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.93, 0.78, 1)
-theme_override_font_sizes/font_size = 11
-text = "风鸣悬崖 · 观景远眺"
-
-[node name="VistaSubtitle" type="Label" parent="Root/VistaOverlay/CenterBox/Card/Margin/VBox/TitleRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.85, 0.94, 0.95)
-theme_override_font_sizes/font_size = 9
-text = "风鸣海屿"
-
-[node name="VistaImage" type="TextureRect" parent="Root/VistaOverlay/CenterBox/Card/Margin/VBox"]
-custom_minimum_size = Vector2(516, 224)
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="VistaDesc" type="Label" parent="Root/VistaOverlay/CenterBox/Card/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.91, 0.89, 0.95)
-theme_override_font_sizes/font_size = 9
-text = "风物志"
-autowrap_mode = 3
-
-[node name="CloseHint" type="Label" parent="Root/VistaOverlay/CenterBox/Card/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.66, 0.74, 0.82, 0.88)
-theme_override_font_sizes/font_size = 8
-text = "按 E / Esc 或点击任意处返回"
-horizontal_alignment = 2
 
 [node name="ItemShowcaseOverlay" type="Control" parent="Root"]
 visible = false
@@ -378,7 +253,6 @@ grow_vertical = 2
 [node name="Card" type="PanelContainer" parent="Root/ItemShowcaseOverlay/CenterBox"]
 custom_minimum_size = Vector2(316, 152)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_vista_card")
 
 [node name="Margin" type="MarginContainer" parent="Root/ItemShowcaseOverlay/CenterBox/Card"]
 layout_mode = 2
@@ -398,7 +272,6 @@ theme_override_constants/separation = 10
 [node name="IconFrame" type="PanelContainer" parent="Root/ItemShowcaseOverlay/CenterBox/Card/Margin/VBox/HeaderRow"]
 custom_minimum_size = Vector2(54, 54)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
 
 [node name="ItemIcon" type="TextureRect" parent="Root/ItemShowcaseOverlay/CenterBox/Card/Margin/VBox/HeaderRow/IconFrame"]
 texture_filter = 1

@@ -1,17 +1,18 @@
 extends Node2D
 ## 《风鸣海屿》室外无缝大世界（乐高子场景拼接架构）
-## 当前无缝拼接：风鸣悬崖 (30列) + 松林溪谷 (36列) + 月牙港镇 (40列) = 106 列一镜到底
+## 112 × 51 格陆地，北岸另留 128px 天海带。
 ## 推门进出室内建筑（红炉铁匠铺等）走 SceneTransition + 命名出生点路由
 
 const TILE_SIZE: int = 32
-const TOTAL_COLS: int = 106 # 风鸣悬崖 30 + 松林溪谷 36 + 月牙港镇 40
-const TOTAL_ROWS: int = 18
+const TOTAL_COLS: int = 112
+const TOTAL_ROWS: int = 51
 const CLIFF_TOP_Y: int = 128
 
 const SPAWN_POINTS: Dictionary = {
 	"default": Vector2(248, 304),
 	"harbor_blacksmith_door": Vector2(2556, 336),
 	"harbor_west_gate": Vector2(2164, 512),
+	"sea_cave_entrance": Vector2(2272, 1568),
 }
 
 @onready var horizon_layer: Node2D = $HorizonBackdrop
@@ -29,6 +30,13 @@ var _star_dots: Array[ColorRect] = []
 var _fireflies: Array[Dictionary] = []
 var _tod_tween: Tween = null
 var _night_phase: float = 0.0
+
+
+func _enter_tree() -> void:
+	# 旧海湾与新下街重合，按旧地名辨认这段精确落点。先于区块的护坡检测。
+	if GameState.has_custom_spawn_pos and GameState.current_area_title == GameState.WIND_STELE_DEFAULTS["sea_breeze_cliff"].area_title:
+		if Rect2(2112, 704, 1280, 480).has_point(GameState.custom_spawn_pos):
+			GameState.custom_spawn_pos.y += 480
 
 
 func _ready() -> void:
@@ -50,19 +58,27 @@ func _ready() -> void:
 	GameState.next_spawn_id = "default"
 
 	camera.set_target(player)
-	camera.limit_left = 0
-	camera.limit_top = 0
-	camera.limit_right = TOTAL_COLS * TILE_SIZE
-	camera.limit_bottom = CLIFF_TOP_Y + TOTAL_ROWS * TILE_SIZE
-	camera.global_position = player.global_position
-	camera.reset_smoothing()
+	camera.south_corner = Vector2.ZERO
+	camera.south_bottom = 0
+	camera.set_map_bounds(Rect2(0, 0, TOTAL_COLS * TILE_SIZE, CLIFF_TOP_Y + TOTAL_ROWS * TILE_SIZE))
+	camera.snap_to_target()
 
 	EventBus.floating_text_requested.connect(_on_floating_text_requested)
 	EventBus.time_of_day_changed.connect(_on_time_of_day_changed)
 	_apply_time_of_day(GameState.time_of_day, false)
 
-	if player.global_position.x >= 2112.0:
-		EventBus.area_changed.emit("月牙港镇 · 海港集市", "推门进红炉铁匠铺 | 东端码头观海长椅")
+	var p := player.global_position
+	if p.y >= 704:
+		if p.x < 960:
+			WhisperingStonesChunk.announce()
+		elif p.x < 2112:
+			GoldenWindmillChunk.announce()
+		elif p.y < 1184:
+			HarborLowerChunk.announce()
+		else:
+			SeaBreezeCliffChunk.announce()
+	elif p.x >= 2112:
+		EventBus.area_changed.emit("月牙港镇 · 上街广场", "推门进红炉铁匠铺 | 东端码头风灵传送碑")
 	elif player.global_position.x >= 960.0:
 		EventBus.area_changed.emit("松林溪谷 · 石拱桥", "西返悬崖 | 东北古林祭坛 | 东抵月牙港镇")
 	else:
@@ -90,8 +106,8 @@ func _process(delta: float) -> void:
 		node.position.x += spd * delta
 		node.position.y += sin(phase) * 8.5 * delta
 		if node.position.x > total_w + 20.0:
-			node.position.x = -12.0
-			node.position.y = randf_range(float(CLIFF_TOP_Y + 12), float(CLIFF_TOP_Y + TOTAL_ROWS * TILE_SIZE - 24))
+			node.position.x = item["start_x"]
+			node.position.y = randf_range(item["start_y"] + 12.0, item["start_y"] + TOTAL_ROWS * TILE_SIZE - 24.0)
 
 	var ff_target_alpha: float = 0.0
 	if GameState.time_of_day == "night":
@@ -133,7 +149,7 @@ func _build_island_horizon() -> void:
 		_sky_band_rects.append(rect)
 
 	# 1.5 星夜天空闪烁星点（白昼透明，星夜显现）
-	for s_idx in range(32):
+	for s_idx in range(34):
 		var star := ColorRect.new()
 		star.position = Vector2(44.0 + float(s_idx) * 104.0 + float((s_idx * 37) % 48), 6.0 + float((s_idx * 23) % 58))
 		star.size = Vector2(2, 2)
@@ -142,7 +158,7 @@ func _build_island_horizon() -> void:
 		_star_dots.append(star)
 
 	# 2. 海面阳光波光条（横贯全岛北岸至月牙港湾）
-	for i in range(64):
+	for i in range(68):
 		var glint := ColorRect.new()
 		glint.position = Vector2(56.0 + i * 52.0, 106.0 + (i % 3) * 8.0)
 		glint.size = Vector2(18.0 + (i % 4) * 6.0, 2.0)
@@ -187,6 +203,7 @@ func _build_island_horizon() -> void:
 		[Vector2(2260, 34), Vector2(98, 16)],
 		[Vector2(2680, 22), Vector2(114, 18)],
 		[Vector2(3080, 40), Vector2(90, 15)],
+		[Vector2(3420, 28), Vector2(104, 16)],
 	]
 	for spec in cloud_specs:
 		var c := ColorRect.new()
@@ -205,29 +222,33 @@ func _build_island_horizon() -> void:
 			falls.color = Color("#74c7eb")
 			horizon_layer.add_child(falls)
 			continue
-		if col >= 99:
+		if col >= 102:
 			continue
 		var edge := Sprite2D.new()
 		edge.centered = false
 		edge.position = Vector2(col * TILE_SIZE, CLIFF_TOP_Y - 12)
-		edge.texture = PixelArtTown.get_harbor_seawall_tile() if col >= 72 else PixelArtFactory.get_cliff_edge_tile()
-		edge.scale = Vector2(1.0, 0.45)
+		edge.texture = PixelArtTown.get_harbor_seawall_tile() if col >= 66 else PixelArtFactory.get_cliff_edge_tile()
+		edge.region_enabled = true
+		edge.region_rect = Rect2(0, 0, TILE_SIZE, 12)
 		horizon_layer.add_child(edge)
 
 
 func _spawn_wind_motes() -> void:
 	var palette := [Color(1.0, 0.98, 0.88, 0.72), Color(0.98, 0.88, 0.56, 0.62), Color(0.86, 0.98, 0.84, 0.52)]
-	for i in range(44):
+	for i in range(132):
+		var start_x := 0.0
+		var start_y := float(CLIFF_TOP_Y)
 		var mote := ColorRect.new()
 		mote.size = Vector2(2, 2)
 		mote.color = palette[i % palette.size()]
 		mote.position = Vector2(
-			randf_range(0.0, float(TOTAL_COLS * TILE_SIZE)),
-			randf_range(float(CLIFF_TOP_Y), float(CLIFF_TOP_Y + TOTAL_ROWS * TILE_SIZE))
+			randf_range(start_x, float(TOTAL_COLS * TILE_SIZE)),
+			randf_range(start_y, start_y + TOTAL_ROWS * TILE_SIZE)
 		)
 		effects_layer.add_child(mote)
 		_wind_motes.append({
 			"node": mote,
+			"start_x": start_x, "start_y": start_y,
 			"speed": randf_range(14.0, 28.0),
 			"phase": randf_range(0.0, TAU),
 		})
@@ -237,14 +258,14 @@ func _spawn_fireflies() -> void:
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var ff_colors: Array[Color] = [Color("#a8ff8c"), Color("#ffe87d"), Color("#8ef6ff")]
-	for i in range(24):
+	for i in range(64):
 		var dot := ColorRect.new()
 		dot.size = Vector2(3, 3)
 		var base_c: Color = ff_colors[i % ff_colors.size()]
 		dot.color = Color(base_c.r, base_c.g, base_c.b, 0.0)
 		dot.material = add_mat
 		var origin := Vector2(
-			randf_range(160.0, 2240.0),
+			randf_range(140.0, 3160.0),
 			randf_range(float(CLIFF_TOP_Y + 36), float(CLIFF_TOP_Y + TOTAL_ROWS * TILE_SIZE - 42))
 		)
 		effects_layer.add_child(dot)

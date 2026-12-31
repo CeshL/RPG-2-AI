@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "tidal_surge_blade"
+display_name = "沧澜断潮剑"
+category = "weapon"
+is_rare = true
+icon_id = "tidal_surge_blade"
+description = "潮汐晶锻入蓝钢，剑脊的银线像浪尖一样明亮。"
+perk_text = "近战 +9 / 重斩 +14，满蓄释放风刃，体力消耗降低 12%。"
+equip_slot = "weapon"
+melee_damage_bonus = 9.0
+charged_damage_bonus = 14.0
+charged_wind_wave = true
+stamina_cost_multiplier = 0.88

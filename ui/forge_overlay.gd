@@ -45,7 +45,7 @@ func _build_ui() -> void:
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(534, 276)
-	card.add_theme_stylebox_override("panel", _make_style(Color(0.10, 0.11, 0.15, 0.97), Color(0.92, 0.68, 0.36, 0.92), 2))
+	UiNinePatchTheme.apply_panel_style(card, UiNinePatchTheme.make_panel_main())
 	center.add_child(card)
 
 	var margin := MarginContainer.new()
@@ -78,6 +78,7 @@ func _build_ui() -> void:
 	var close_btn := Button.new()
 	close_btn.text = "✕ 关闭 [Esc]"
 	close_btn.add_theme_font_size_override("font_size", 8)
+	UiNinePatchTheme.apply_button_styles(close_btn, false, Vector2(8, 3))
 	close_btn.pressed.connect(_close_forge)
 	header.add_child(close_btn)
 
@@ -89,7 +90,7 @@ func _build_ui() -> void:
 
 	var left_panel := PanelContainer.new()
 	left_panel.custom_minimum_size = Vector2(204, 0)
-	left_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.08, 0.12, 0.95), Color(0.55, 0.48, 0.36, 0.6), 1))
+	UiNinePatchTheme.apply_panel_style(left_panel, UiNinePatchTheme.make_slot_normal(Vector2.ZERO))
 	body.add_child(left_panel)
 
 	var left_margin := MarginContainer.new()
@@ -105,7 +106,7 @@ func _build_ui() -> void:
 
 	var right_panel := PanelContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.10, 0.14, 0.95), Color(0.62, 0.56, 0.42, 0.65), 1))
+	UiNinePatchTheme.apply_panel_style(right_panel, UiNinePatchTheme.make_slot_normal(Vector2.ZERO))
 	body.add_child(right_panel)
 
 	var right_margin := MarginContainer.new()
@@ -125,7 +126,7 @@ func _build_ui() -> void:
 
 	var icon_box := PanelContainer.new()
 	icon_box.custom_minimum_size = Vector2(48, 48)
-	icon_box.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.08, 0.12, 1.0), Color("#6be0f5"), 1))
+	UiNinePatchTheme.apply_panel_style(icon_box, UiNinePatchTheme.make_slot_active(Vector2(4, 4)))
 	top_item.add_child(icon_box)
 
 	_detail_icon = TextureRect.new()
@@ -151,7 +152,7 @@ func _build_ui() -> void:
 	name_col.add_child(_detail_name)
 
 	var perk_panel := PanelContainer.new()
-	perk_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.16, 0.18, 0.92), Color(0.38, 0.88, 0.82, 0.72), 1))
+	UiNinePatchTheme.apply_panel_style(perk_panel, UiNinePatchTheme.make_slot_normal(Vector2(8, 5), Color(0.86, 1.0, 0.98, 1.0)))
 	right_v.add_child(perk_panel)
 
 	_detail_perk = Label.new()
@@ -174,6 +175,7 @@ func _build_ui() -> void:
 	_craft_button = Button.new()
 	_craft_button.custom_minimum_size = Vector2(0, 28)
 	_craft_button.add_theme_font_size_override("font_size", 10)
+	UiNinePatchTheme.apply_button_styles(_craft_button, true, Vector2(10, 5))
 	_craft_button.pressed.connect(_on_craft_pressed)
 	right_v.add_child(_craft_button)
 
@@ -208,23 +210,21 @@ func _refresh_all() -> void:
 		var craftable: bool = GameState.can_craft_recipe(recipe)
 
 		var status_txt := "★ 已穿戴" if equipped else ("✓ 已打造" if owned else ("⚒ 可打造" if craftable else "缺素材"))
-		var btn := Button.new()
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(0, 38)
-		btn.add_theme_font_size_override("font_size", 9)
-		btn.text = "%s\n[%s]" % [item.display_name, status_txt]
-		btn.icon = PixelArtFactory.get_item_icon(item.icon_id)
-		btn.expand_icon = true
 		var is_sel := (i == _selected_idx)
-		var bg := Color(0.22, 0.28, 0.36, 0.98) if is_sel else Color(0.11, 0.14, 0.19, 0.92)
-		var bd := Color("#ffd478") if is_sel else Color(0.42, 0.48, 0.56, 0.55)
-		btn.add_theme_stylebox_override("normal", _make_style(bg, bd, 1))
-		btn.add_theme_stylebox_override("hover", _make_style(Color(0.24, 0.31, 0.40, 0.98), Color("#ffd478"), 1))
-		btn.pressed.connect(func() -> void:
-			_selected_idx = i
-			_refresh_all()
+		var normal_sb: StyleBox = UiNinePatchTheme.make_slot_active() if is_sel else UiNinePatchTheme.make_slot_normal()
+		var hover_sb: StyleBox = UiNinePatchTheme.make_slot_active()
+		var card := _make_recipe_card_button(
+			PixelArtFactory.get_item_icon(item.icon_id),
+			item.display_name,
+			"[%s]" % status_txt,
+			is_sel,
+			normal_sb,
+			hover_sb,
+			func() -> void:
+				_selected_idx = i
+				_refresh_all()
 		)
-		_recipe_list_box.add_child(btn)
+		_recipe_list_box.add_child(card)
 
 	_refresh_detail()
 
@@ -279,6 +279,7 @@ func _refresh_detail() -> void:
 		_cost_label.add_theme_color_override("font_color", Color("#94f2a8") if all_enough else Color("#ff8a80"))
 		_craft_button.disabled = not all_enough
 		_craft_button.text = "⚒ 立即锻造并自动穿戴！" if all_enough else "素材不足（溪谷与镇口发光矿簇可挥剑采集）"
+	UiNinePatchTheme.apply_button_styles(_craft_button, not _craft_button.disabled, Vector2(10, 5))
 
 
 func _on_craft_pressed() -> void:
@@ -321,20 +322,75 @@ func _close_forge() -> void:
 	EventBus.forge_closed.emit()
 
 
-func _make_style(bg: Color, border: Color, bw: int = 1) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.border_width_left = bw
-	sb.border_width_right = bw
-	sb.border_width_top = bw
-	sb.border_width_bottom = bw
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	return sb
+func _make_recipe_card_button(
+	icon_tex: Texture2D,
+	item_name: String,
+	status_text: String,
+	is_selected: bool,
+	normal_style: StyleBox,
+	hover_style: StyleBox,
+	on_pressed: Callable
+) -> PanelContainer:
+	var wrapper := PanelContainer.new()
+	wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrapper.custom_minimum_size = Vector2(0, 38)
+	wrapper.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+
+	var btn := Button.new()
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	btn.add_theme_stylebox_override("normal", normal_style)
+	btn.add_theme_stylebox_override("hover", hover_style)
+	btn.add_theme_stylebox_override("pressed", hover_style)
+	btn.add_theme_stylebox_override("hover_pressed", hover_style)
+	btn.add_theme_stylebox_override("focus", hover_style)
+	btn.pressed.connect(on_pressed)
+	wrapper.add_child(btn)
+
+	var content_margin := MarginContainer.new()
+	content_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_margin.add_theme_constant_override("margin_left", 6)
+	content_margin.add_theme_constant_override("margin_right", 6)
+	content_margin.add_theme_constant_override("margin_top", 4)
+	content_margin.add_theme_constant_override("margin_bottom", 4)
+	wrapper.add_child(content_margin)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	content_margin.add_child(row)
+
+	var ic := TextureRect.new()
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.texture = icon_tex
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.custom_minimum_size = Vector2(26, 26)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(ic)
+
+	var text_col := VBoxContainer.new()
+	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_col.add_theme_constant_override("separation", 1)
+	row.add_child(text_col)
+
+	var name_lbl := Label.new()
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_lbl.text = item_name
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_lbl.add_theme_font_size_override("font_size", 9)
+	name_lbl.add_theme_color_override("font_color", Color("#fff2c2") if is_selected else Color("#edf4fa"))
+	text_col.add_child(name_lbl)
+
+	var status_lbl := Label.new()
+	status_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status_lbl.text = status_text
+	status_lbl.add_theme_font_size_override("font_size", 8)
+	status_lbl.add_theme_color_override("font_color", Color("#9be8ff") if is_selected else Color("#9db0c4"))
+	text_col.add_child(status_lbl)
+
+	return wrapper

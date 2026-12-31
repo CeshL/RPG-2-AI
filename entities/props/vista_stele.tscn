@@ -20,14 +20,14 @@ shape = SubResource("RectangleShape2D_body")
 
 [node name="Shadow" type="Sprite2D" parent="."]
 z_index = -1
-position = Vector2(0, 2)
+position = Vector2(0, 1)
 
 [node name="Sprite" type="Sprite2D" parent="."]
 position = Vector2(0, -26)
 
 [node name="Interactable" type="Area2D" parent="."]
 script = ExtResource("2_interactable")
-prompt_text = "眺望远方 · 风鸣石碑"
+prompt_text = "点亮风灵传送碑"
 prompt_offset = Vector2(0, -56)
 
 [node name="InteractShape" type="CollisionShape2D" parent="Interactable"]

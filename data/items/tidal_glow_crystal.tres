@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "tidal_glow_crystal"
+display_name = "潮汐荧光晶"
+category = "material"
+is_rare = false
+icon_id = "tidal_glow_crystal"
+description = "暗河退潮后露出的晶石，浸过海水便泛起荧光。"
+perk_text = "红炉锻造沧澜断潮剑的材料。"

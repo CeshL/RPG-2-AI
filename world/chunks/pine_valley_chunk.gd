@@ -1,13 +1,70 @@
 class_name PineValleyChunk
 extends Node2D
-## 乐高区块 2：「松林溪谷与石拱桥」（36x18 瓦片 = 1152x576，西侧完全敞开无缝接风鸣悬崖）
+## 乐高区块 2：「松林溪谷与石拱桥」（36x18 瓦片 = 1152x576，西口承接下山石阶）
 ## 含清澈溪流、南部石拱桥、北部射箭水晶机关木桥、方案 C 普通/稀有宝箱与首批 2 种林地小怪
 
+const CliffPass := preload("res://world/common/cliff_pass.gd")
+const PineGrove := preload("res://world/common/pine_grove.gd")
 const TILE_SIZE: int = 32
 const GRID_COLS: int = 36
 const GRID_ROWS: int = 18
 const STREAM_COL_START: int = 16
 const STREAM_COL_END: int = 18
+
+# 深林各组树根落在共用矩形内，沿边缘错行，给前排留出可绕行的缺口。
+const THICKETS := [
+	[Rect2(32, 0, 438, 66), [
+		Vector2(62, 46), Vector2(100, 60), Vector2(137, 37), Vector2(176, 57),
+		Vector2(216, 44), Vector2(254, 59), Vector2(294, 39), Vector2(330, 55),
+		Vector2(368, 41), Vector2(408, 57), Vector2(448, 45),
+	]],
+	[Rect2(32, 66, 120, 118), [
+		Vector2(74, 96), Vector2(119, 114), Vector2(57, 142), Vector2(98, 166),
+	]],
+	[Rect2(32, 354, 116, 222), [
+		Vector2(64, 386), Vector2(112, 417), Vector2(68, 444),
+		Vector2(104, 473), Vector2(57, 511), Vector2(93, 549),
+	]],
+	[Rect2(608, 0, 522, 42), [
+		Vector2(653, 34), Vector2(698, 22), Vector2(738, 39), Vector2(782, 26),
+		Vector2(827, 36), Vector2(871, 24), Vector2(996, 31), Vector2(1038, 21),
+		Vector2(1075, 35), Vector2(1110, 25),
+	]],
+	[Rect2(148, 539, 238, 37), [
+		Vector2(166, 561), Vector2(210, 548), Vector2(251, 574),
+		Vector2(295, 556), Vector2(337, 567),
+	]],
+	[Rect2(736, 546, 274, 30), [
+		Vector2(750, 551), Vector2(771, 573), Vector2(815, 558),
+		Vector2(861, 569), Vector2(906, 555), Vector2(952, 574),
+	]],
+]
+
+const FOREGROUND_PINES := [
+	# 西岸岔口北侧，避开北桥 rows 3..5 的瞄准线。
+	Vector2(166, 90), Vector2(204, 112), Vector2(250, 98), Vector2(296, 86),
+	Vector2(388, 87), Vector2(457, 83), Vector2(170, 180), Vector2(186, 140),
+	# 西南林坡与溪岸，留出矿脉及南桥入口。
+	Vector2(176, 370), Vector2(219, 394), Vector2(165, 448), Vector2(209, 483),
+	Vector2(260, 519), Vector2(314, 508), Vector2(426, 530), Vector2(400, 282),
+	# 祭坛净空 x=766..1106、y=57..287。西侧保留通往北桥的横向小径。
+	Vector2(637, 78), Vector2(707, 71), Vector2(1129, 114), Vector2(1130, 226),
+	Vector2(679, 274), Vector2(732, 259),
+	# 东南猎场边缘，避开小怪巡逻矩形与港镇道路。
+	Vector2(785, 519), Vector2(838, 516), Vector2(910, 511), Vector2(1050, 536),
+]
+
+const SUNBEAM_SHADER: Shader = preload("res://world/common/forest_sunbeam.gdshader")
+const LIGHT_POOL_SHADER: Shader = preload("res://world/common/forest_light_pool.gdshader")
+# 树根、光斑中心、光束半宽、排序深度（区块像素）。树根比排序深度靠下的松树遮住光雾。
+# 祭坛两侧的地面遮罩各宽 104px，整张都在石台 x=872..1000 之外。
+const LIGHT_POOLS := [
+	[THICKETS[1][1][1], Vector2(179, 222), 46.0, 148.0], # 西北入口，穿过 y=166、180 两树之间
+	[THICKETS[0][1][4], Vector2(273, 192), 40.0, 92.0], # 北坡，前景树 y=98、112
+	[THICKETS[2][1][1], Vector2(160, 495), 42.0, 432.0], # 西南林缘，前景树 y=448、473
+	[THICKETS[3][1][2], Vector2(812, 202), 44.0, 130.0], # 祭坛西
+	[THICKETS[3][1][6], Vector2(1086, 189), 46.0, 118.0], # 祭坛东
+]
 
 const CUTTABLE_BUSH_SCENE: PackedScene = preload("res://entities/props/cuttable_bush.tscn")
 const TREASURE_CHEST_SCENE: PackedScene = preload("res://entities/props/treasure_chest.tscn")
@@ -30,6 +87,10 @@ const FOREST_GOBLIN_DATA: EnemyData = preload("res://data/enemies/forest_goblin.
 @onready var drawbridge_blocker: StaticBody2D = $DrawbridgeBlocker
 @onready var entities_layer: Node2D = $Entities
 
+var _beam_material := ShaderMaterial.new()
+var _pool_material := ShaderMaterial.new()
+var _needles: Array[ColorRect] = []
+var _forest_time := 0.0
 var _stream_tiles: Array[Sprite2D] = []
 var _drawbridge_tiles: Array[Sprite2D] = []
 var _drawbridge_col_shape: CollisionShape2D = null
@@ -48,11 +109,15 @@ func _ready() -> void:
 	_build_ground_and_stream()
 	_build_bridges()
 	_build_boundaries()
+	CliffPass.build(ground_layer, boundaries, true)
+	_build_forest()
+	_build_forest_light()
 	_populate_content()
 	_build_region_trigger()
 
 
 func _process(delta: float) -> void:
+	_animate_forest(delta)
 	_stream_anim_timer += delta
 	if _stream_anim_timer >= 0.32:
 		_stream_anim_timer = 0.0
@@ -85,15 +150,17 @@ func _build_ground_and_stream() -> void:
 				elif hv == 7:
 					variant = 3
 				tile.texture = PixelArtFactory.get_grass_tile(variant)
-				# 靠西前 2 列渐进过渡色调，让草地无缝融入风鸣悬崖
-				var shade: float = lerpf(0.98, 0.91, clampf(float(col) / 3.0, 0.0, 1.0))
-				tile.modulate = Color(shade, 0.98, shade, 1.0)
+				# 东端三列收回港镇西口第 0 列的草色。
+				var blend := clampf((col - 32) / 3.0, 0.0, 1.0)
+				tile.modulate = CliffPass.VALLEY_GRASS.lerp(Color(0.91, 0.99, 0.91), blend)
 				ground_layer.add_child(tile)
 
 
 func _is_valley_path(col: int, row: int) -> bool:
-	# 西侧 rows 5..7 与风鸣悬崖东行古道像素级严丝合缝拼接！
-	if row >= 5 and row <= 7 and col >= 0 and col <= 11:
+	# 谷底平台向东展开为 rows 7..9，贯通西岸岔口。
+	if row >= 14 and col >= 19 and col <= 22:
+		return true
+	if row >= 7 and row <= 9 and col <= 11:
 		return true
 	# 北分支（西岸通往木桥观望水晶）
 	if col >= 9 and col <= 11 and row >= 3 and row <= 7:
@@ -148,9 +215,11 @@ func _build_boundaries() -> void:
 	var w: float = float(GRID_COLS * TILE_SIZE)
 	var h: float = float(GRID_ROWS * TILE_SIZE)
 
-	# 北、南两面围墙（西侧无缝接风鸣悬崖，东侧完全敞开无缝接月牙港镇！）
+	# 北、南两面围墙（西口平接谷底凹湾，东接月牙港镇）
 	_add_rect_collider(boundaries, Vector2(w * 0.5, -8.0), Vector2(w + 32.0, 32.0))
-	_add_rect_collider(boundaries, Vector2(w * 0.5, h + 8.0), Vector2(w + 32.0, 32.0))
+	# 溪流 512..608 由水体封脚，东岸 608..736 留四格通道。
+	_add_rect_collider(boundaries, Vector2(256, h + 8), Vector2(512, 32))
+	_add_rect_collider(boundaries, Vector2(944, h + 8), Vector2(416, 32))
 
 	# 溪流水面阻挡（water_barrier 组：挡脚步不挡箭矢）
 	var stream_cx: float = float(STREAM_COL_START * TILE_SIZE) + 48.0
@@ -215,8 +284,8 @@ func _populate_content() -> void:
 
 	# 4. 可割草丛
 	var bush_positions := [
-		Vector2(178, 136), Vector2(218, 256), Vector2(444, 296),
-		Vector2(666, 236), Vector2(716, 286), Vector2(886, 336),
+		Vector2(208, 174), Vector2(218, 210), Vector2(444, 296),
+		Vector2(642, 224), Vector2(716, 286), Vector2(886, 336),
 		Vector2(986, 328), Vector2(328, 484),
 	]
 	for pos in bush_positions:
@@ -224,19 +293,9 @@ func _populate_content() -> void:
 		bush.position = pos
 		entities_layer.add_child(bush)
 
-	# 5. 松林 Y-Sort 树木布局（东北角环抱成 340x230 宽敞古林祭坛空地）
-	var tree_positions := [
-		Vector2(76, 86), Vector2(182, 74), Vector2(292, 68), Vector2(442, 66),
-		Vector2(88, 356), Vector2(168, 456), Vector2(288, 512), Vector2(448, 502),
-		Vector2(664, 68), Vector2(752, 58), Vector2(1088, 66), Vector2(1118, 168),
-		Vector2(1112, 276), Vector2(1062, 506), Vector2(886, 518), Vector2(692, 522),
-		Vector2(246, 368), Vector2(736, 244),
-	]
-	for pos in tree_positions:
-		_spawn_pine_tree(pos)
-
-	# 6. 溪畔青苔石块
-	for pos in [Vector2(476, 244), Vector2(486, 476), Vector2(642, 314), Vector2(758, 198), Vector2(972, 482)]:
+	# 5. 溪畔青苔石块
+	for pos in [Vector2(476, 248), Vector2(486, 476), Vector2(642, 314),
+		Vector2(45, 197), Vector2(92, 354), Vector2(1094, 494)]:
 		_spawn_rock(pos)
 
 
@@ -254,7 +313,7 @@ func _build_region_trigger() -> void:
 	area.add_child(cs)
 	area.body_entered.connect(func(body: Node2D) -> void:
 		if body is Player:
-			EventBus.area_changed.emit("松林溪谷 · 石拱桥", "西返悬崖 | 东行无缝抵月牙港镇")
+			EventBus.area_changed.emit("松林溪谷 · 石拱桥", "西返悬崖 | 南下风车台地 | 东抵月牙港镇")
 	)
 	add_child(area)
 
@@ -311,8 +370,8 @@ func _build_ancient_grove_altar() -> void:
 	totem.collision_mask = 0
 
 	var t_shadow := Sprite2D.new()
-	t_shadow.texture = PixelArtFactory.get_shadow_texture(36, 12)
-	t_shadow.position = Vector2(0, 2)
+	t_shadow.texture = PixelArtFactory.get_building_shadow_texture(36, 8)
+	t_shadow.position = Vector2(0, 1)
 	t_shadow.z_index = -1
 	totem.add_child(t_shadow)
 
@@ -402,34 +461,121 @@ func _on_bridge_crystal_activated(_switch_id: String) -> void:
 		_drawbridge_col_shape.set_deferred("disabled", true)
 
 
-func _spawn_pine_tree(pos: Vector2) -> void:
-	var body := StaticBody2D.new()
-	body.position = pos
-	body.collision_layer = 1
-	body.collision_mask = 0
+func _build_forest() -> void:
+	var grove := PineGrove.new()
+	add_child(grove)
+	for thicket in THICKETS:
+		var bounds: Rect2 = thicket[0]
+		_add_rect_collider(boundaries, bounds.get_center(), bounds.size)
+		for pos: Vector2 in thicket[1]:
+			_add_forest_floor(pos)
+			grove.plant(entities_layer, pos, true)
+	for pos: Vector2 in FOREGROUND_PINES:
+		_add_forest_floor(pos)
+		grove.plant(entities_layer, pos)
 
-	var shadow := Sprite2D.new()
-	shadow.texture = PixelArtFactory.get_shadow_texture(42, 14)
-	shadow.position = Vector2(0, 2)
-	shadow.z_index = -1
-	body.add_child(shadow)
 
-	var spr := Sprite2D.new()
-	spr.texture = PixelArtFactory.get_pine_tree()
-	spr.position = Vector2(0, -34)
-	body.add_child(spr)
+func _add_forest_floor(pos: Vector2) -> void:
+	var patch := Sprite2D.new()
+	patch.texture = PixelArtFactory.get_forest_canopy_floor_patch()
+	patch.position = pos - Vector2(0, 10)
+	patch.z_index = 1
+	ground_layer.add_child(patch)
 
-	var cs := CollisionShape2D.new()
-	var shape := CircleShape2D.new()
-	shape.radius = 9.0
-	cs.shape = shape
-	cs.position = Vector2(0, -4)
-	body.add_child(cs)
-	entities_layer.add_child(body)
+
+func _build_forest_light() -> void:
+	_beam_material.shader = SUNBEAM_SHADER
+	_pool_material.shader = LIGHT_POOL_SHADER
+	var pool_tex := PixelArtFactory.get_forest_light_pool()
+	var shaft_tex := PixelArtFactory.get_forest_sunbeam()
+	for i in range(LIGHT_POOLS.size()):
+		var group: Array = LIGHT_POOLS[i]
+		var root: Vector2 = group[0]
+		var pool: Vector2 = group[1]
+		var half_width: float = group[2]
+		var sort_y: float = group[3]
+		var source := root - Vector2(0, 42)
+		# 沿原斜率穿过光斑中心，再向下羽化 16px，让光柱尾端自然落入光斑中心。
+		var travel := (pool - source) * (1.0 + 16.0 / (pool.y - source.y))
+		var phase := i * 2.4
+
+		var floor_pool := Sprite2D.new()
+		ground_layer.add_child(floor_pool)
+		floor_pool.texture = pool_tex
+		floor_pool.scale = Vector2(104, 48) / pool_tex.get_size()
+		floor_pool.position = pool
+		floor_pool.material = _pool_material
+		floor_pool.set_instance_shader_parameter(&"phase", phase)
+		floor_pool.z_index = 2
+
+		# 外层 Node2D 锚定在 sort_y 参与 Entities 的 Y-Sort；子 Sprite2D 保持 offset = ZERO，
+		# 避免 snap_2d_transforms_to_pixel 将未缩放纹理空间的小数 offset 取整后再被 scale 放大数十倍。
+		var anchor := Node2D.new()
+		entities_layer.add_child(anchor)
+		anchor.position = Vector2(pool.x, sort_y).round()
+
+		var shaft := Sprite2D.new()
+		anchor.add_child(shaft)
+		shaft.texture = shaft_tex
+		shaft.centered = false
+		shaft.offset = Vector2.ZERO
+		shaft.position = (source - Vector2(half_width, 0) - anchor.position).round()
+		shaft.scale = Vector2(travel.x + 2.0 * half_width, travel.y) / shaft_tex.get_size()
+		shaft.material = _beam_material
+		shaft.set_instance_shader_parameter(&"travel", travel)
+		shaft.set_instance_shader_parameter(&"half_width", half_width)
+		shaft.set_instance_shader_parameter(&"phase", phase)
+		shaft.z_index = 0
+	EventBus.time_of_day_changed.connect(_set_forest_light)
+	_set_forest_light(GameState.time_of_day, "")
+
+	for i in range(24):
+		var needle := ColorRect.new()
+		needle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		needle.size = Vector2(3, 1) if i % 2 else Vector2(1, 3)
+		needle.color = Color("#b7bb65") if i % 3 else Color("#789347")
+		needle.z_index = 9
+		add_child(needle)
+		_needles.append(needle)
+	_animate_forest(0.0)
+
+
+func _set_forest_light(period: String, _label: String) -> void:
+	# unshaded 保留独立色温，避免 WorldDaylightModulate 再次压暗月光。
+	var beam := Color("#fff3d4", 0.19)
+	var pool := Color("#ffeec6", 0.17)
+	var dust := Color("#ffedba", 0.42)
+	match period:
+		"dawn":
+			beam = Color("#fff8e8", 0.13)
+			pool = Color("#fff3d9", 0.12)
+			dust = Color("#fff4d6", 0.26)
+		"dusk":
+			beam = Color("#ffd1ac", 0.18)
+			pool = Color("#ffcba0", 0.16)
+			dust = Color("#ffe3bf", 0.38)
+		"night":
+			beam = Color("#bddaff", 0.105)
+			pool = Color("#b0d2ff", 0.09)
+			dust = Color("#dfedff", 0.12)
+	_beam_material.set_shader_parameter(&"light_color", beam)
+	_beam_material.set_shader_parameter(&"dust_color", dust)
+	_pool_material.set_shader_parameter(&"light_color", pool)
+
+
+func _animate_forest(delta: float) -> void:
+	_forest_time += delta
+	for i in range(_needles.size()):
+		var t := fposmod(_forest_time * (0.09 + 0.01 * (i % 5)) + i * 0.37, 1.0)
+		var start := Vector2(68 + i * 167 % 1000, 20 + i * 139 % 394)
+		var drift := Vector2(t * 32.0 + sin(t * TAU * 2 + i) * 10.0, t * 136.0)
+		_needles[i].position = (start + drift).round()
+		_needles[i].color.a = sin(t * PI) * 0.78
 
 
 func _spawn_rock(pos: Vector2) -> void:
 	var body := StaticBody2D.new()
+	body.add_to_group("pass_obstacle")
 	body.position = pos
 	body.collision_layer = 1
 	body.collision_mask = 0

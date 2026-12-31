@@ -257,6 +257,8 @@ func _refresh_sprite() -> void:
 
 	if is_slime:
 		sprite.texture = PixelArtFactory.get_slime_frame(pose, _anim_frame)
+	elif enemy_data.enemy_type == "crab":
+		sprite.texture = PixelArtFactory.get_crab_frame(pose, _anim_frame)
 	else:
 		sprite.texture = PixelArtFactory.get_goblin_frame(pose, _anim_frame)
 
@@ -317,8 +319,8 @@ func _spawn_defeat_burst() -> void:
 		var p := ColorRect.new()
 		p.size = Vector2(3, 3)
 		p.color = col
-		p.global_position = global_position + Vector2(0, -14)
 		parent_node.add_child(p)
+		p.global_position = global_position + Vector2(0, -14)
 		var drift := Vector2(randf_range(-24.0, 24.0), randf_range(-28.0, 6.0))
 		var tw := p.create_tween().set_parallel(true)
 		tw.tween_property(p, "position", p.position + drift, 0.34).set_ease(Tween.EASE_OUT)

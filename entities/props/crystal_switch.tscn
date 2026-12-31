@@ -18,6 +18,10 @@ script = ExtResource("1_switch")
 z_index = -1
 position = Vector2(0, 1)
 
+[node name="PedestalSprite" type="Sprite2D" parent="."]
+position = Vector2(0, -20)
+visible = false
+
 [node name="Sprite" type="Sprite2D" parent="."]
 position = Vector2(0, -20)
 

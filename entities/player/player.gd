@@ -136,6 +136,7 @@ var _anim_timer: float = 0.0
 var _anim_frame: int = 0
 var _nearby_interactables: Array[Interactable] = []
 var _active_interactable: Interactable = null
+var _active_prompt_text: String = ""
 
 
 func _ready() -> void:
@@ -582,6 +583,8 @@ func _try_start_dodge(move_input: Vector2, allow_sprint_chain: bool) -> bool:
 	hurtbox.invincible = true
 	set_collision_mask_value(3, false)
 	state = ActionState.DODGE
+	# 同一物理帧内状态机会先生成残影，再走常规视觉更新。
+	_refresh_sprite_frame()
 	_squash_scale = Vector2(1.18, 0.86)
 	_spawn_dust_puff(global_position + Vector2(0, 2), 1.0)
 	if float(_combat_mods.get("dodge_speed_bonus", 0.0)) > 1.0:
@@ -1138,10 +1141,10 @@ func _spawn_afterimage() -> void:
 	var ghost := Sprite2D.new()
 	ghost.texture = sprite.texture
 	ghost.flip_h = sprite.flip_h
-	ghost.global_position = sprite.global_position
 	ghost.modulate = Color(0.45, 0.88, 1.0, 0.55)
 	ghost.z_index = z_index - 1
 	parent_node.add_child(ghost)
+	ghost.global_position = sprite.global_position
 
 	var tw := ghost.create_tween()
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.22)
@@ -1201,12 +1204,34 @@ func _update_interactables() -> void:
 			best_dist_sq = d_sq
 			best = item
 
-	if best != _active_interactable:
+	if best != _active_interactable or (_active_interactable != null and _active_interactable.prompt_text != _active_prompt_text):
 		_active_interactable = best
 		if _active_interactable != null:
-			EventBus.interact_prompt_changed.emit(true, _active_interactable.prompt_text, _active_interactable.get_prompt_world_position())
+			_active_prompt_text = _active_interactable.prompt_text
+			EventBus.interact_prompt_changed.emit(true, _active_prompt_text, _active_interactable.get_prompt_world_position())
 		else:
+			_active_prompt_text = ""
 			EventBus.interact_prompt_changed.emit(false, "", Vector2.ZERO)
+
+
+func teleport_to(world_pos: Vector2) -> void:
+	melee_hitbox.end_swing()
+	_cancel_ranged_aim_if_needed()
+	_reset_attack_hold_if_needed()
+	_cancel_drinking_if_needed(false)
+	state = ActionState.LOCOMOTION
+	_move_velocity = Vector2.ZERO
+	_hurt_knockback_velocity = Vector2.ZERO
+	velocity = Vector2.ZERO
+	z_height = 0.0
+	z_velocity = 0.0
+	_is_sprinting = false
+	_is_dodge_invincible = false
+	facing_dir = Vector2.DOWN
+	facing_cardinal = "down"
+	facing_flip_h = false
+	global_position = world_pos
+	_refresh_sprite_frame()
 
 
 func _emit_hud_state() -> void:

@@ -384,10 +384,11 @@ static func get_market_stall(style: int = 0) -> Texture2D:
 # 广场喷泉 / 蓝晶矿簇 / 路灯 / 渔船 / 室内红炉与铁砧
 # -----------------------------------------------------------------------------
 static func get_fountain_frame(frame_idx: int = 0) -> Texture2D:
-	var f: int = frame_idx % 2
+	var f: int = frame_idx % 4
 	return _get_cached("fountain_%d" % f, func() -> Texture2D:
 		var custom := PixelArtFactory.load_first_or_fallback([
 			"res://assets/sprites/props/fountain_%d.png" % f,
+			"res://assets/sprites/props/fountain_%d.png" % (f % 2),
 			"res://assets/sprites/props/fountain.png",
 		])
 		if custom != null:
@@ -507,11 +508,12 @@ static func get_bench_texture() -> Texture2D:
 
 
 static func get_red_furnace_frame(lit: bool, frame_idx: int = 0) -> Texture2D:
-	var f: int = frame_idx % 2
+	var f: int = (frame_idx % 3) if lit else (frame_idx % 2)
 	return _get_cached("red_furnace_%s_%d" % [str(lit), f], func() -> Texture2D:
 		var st := "lit" if lit else "dim"
 		var custom := PixelArtFactory.load_first_or_fallback([
 			"res://assets/sprites/interiors/red_furnace_%s_%d.png" % [st, f],
+			"res://assets/sprites/interiors/red_furnace_%s_%d.png" % [st, f % 2],
 			"res://assets/sprites/interiors/red_furnace_%s.png" % st,
 		])
 		if custom != null:

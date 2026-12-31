@@ -2,6 +2,10 @@ extends Node
 ## 全局状态管理器：世界永久旗标、防泄漏弹窗锁、背包/四槽装备纯数据汇总、任务进度与跨图出生点
 
 const ITEM_PATHS: Array[String] = [
+	"res://data/items/ah_hai_pocketwatch.tres",
+	"res://data/items/tidal_glow_crystal.tres",
+	"res://data/items/abyssal_pearl_ring.tres",
+	"res://data/items/tidal_surge_blade.tres",
 	"res://data/items/pine_herb.tres",
 	"res://data/items/blue_crystal_ore.tres",
 	"res://data/items/healing_potion.tres",
@@ -17,6 +21,7 @@ const RECIPE_PATHS: Array[String] = [
 	"res://data/recipes/recipe_gale_cleaver.tres",
 	"res://data/recipes/recipe_tide_triple_bow.tres",
 	"res://data/recipes/recipe_zephyr_cloak.tres",
+	"res://data/recipes/recipe_tidal_surge_blade.tres",
 ]
 
 const SLOT_LABELS: Dictionary = {
@@ -35,6 +40,33 @@ const TIME_LABELS: Dictionary = {
 }
 const SAVE_SLOT_COUNT: int = 3
 const AUTO_DAY_CYCLE_SEC: float = 120.0
+const WIND_STELE_ORDER: Array[String] = ["windsong_cliff", "crescent_harbor", "sea_breeze_cliff"]
+const WIND_STELE_DEFAULTS: Dictionary = {
+	"sea_breeze_cliff": {
+		"id": "sea_breeze_cliff",
+		"title": "海风崖道 · 望海岬",
+		"scene_path": "res://world/island_overworld.tscn",
+		"spawn_pos": Vector2(2544, 1410),
+		"area_title": "海风崖道 · 浅海古船",
+		"area_subtitle": "西崖退潮海蚀洞 | 东滩搁浅古船 | 望海岬传送碑",
+	},
+	"windsong_cliff": {
+		"id": "windsong_cliff",
+		"title": "风鸣悬崖 · 观景高坡",
+		"scene_path": "res://world/island_overworld.tscn",
+		"spawn_pos": Vector2(416, 216),
+		"area_title": "风鸣悬崖 · 观景高坡",
+		"area_subtitle": "无缝东行 → 松林溪谷",
+	},
+	"crescent_harbor": {
+		"id": "crescent_harbor",
+		"title": "月牙港镇 · 东码头",
+		"scene_path": "res://world/island_overworld.tscn",
+		"spawn_pos": Vector2(3416, 410),
+		"area_title": "月牙港镇 · 上街广场",
+		"area_subtitle": "推门进红炉铁匠铺 | 东端码头风灵传送碑",
+	},
+}
 
 var is_modal_open: bool = false
 var is_transitioning: bool = false
@@ -58,6 +90,7 @@ var pending_toast_message: String = ""
 
 var _item_catalog: Dictionary = {}
 var _forge_recipes: Array[ForgeRecipeData] = []
+var _wind_steles: Dictionary = {}
 var _active_modals: Array[String] = []
 var _last_modal_close_msec: int = -1000
 var _day_cycle_timer: float = 0.0
@@ -68,8 +101,6 @@ func _ready() -> void:
 	if not inventory.has("healing_potion"):
 		inventory["healing_potion"] = 3
 
-	EventBus.vista_opened.connect(_on_vista_opened)
-	EventBus.vista_closed.connect(func() -> void: _close_modal("vista"))
 	EventBus.item_showcase_opened.connect(_on_item_showcase_opened)
 	EventBus.item_showcase_closed.connect(func() -> void: _close_modal("item_showcase"))
 	EventBus.dialogue_requested.connect(func(_payload: Dictionary) -> void: _open_modal("dialogue"))
@@ -322,6 +353,16 @@ func load_game_from_slot(slot_idx: int) -> bool:
 		for fk in (raw_flags as Dictionary).keys():
 			world_flags[str(fk)] = (raw_flags as Dictionary)[fk]
 
+	# 兼容旧存档：同步 discovered_vistas 与 world_flags["vista_*"] 双向一致
+	for vs_id in discovered_vistas:
+		world_flags["vista_" + vs_id] = true
+	for fk_sync in world_flags.keys():
+		var fks := str(fk_sync)
+		if fks.begins_with("vista_") and bool(world_flags[fk_sync]):
+			var sid := fks.substr(6)
+			if not sid.is_empty() and sid not in discovered_vistas:
+				discovered_vistas.append(sid)
+
 	var tod: String = str(data.get("time_of_day", "noon"))
 	if tod not in TIME_PERIODS:
 		tod = "noon"
@@ -349,6 +390,7 @@ func load_game_from_slot(slot_idx: int) -> bool:
 func start_new_game() -> void:
 	world_flags.clear()
 	discovered_vistas.clear()
+	_wind_steles.clear()
 	unlocked_equipment.clear()
 	inventory.clear()
 	inventory["healing_potion"] = 3
@@ -385,6 +427,12 @@ func set_quest_stage(quest_id: String, stage: String) -> void:
 
 
 func get_active_quest_hint() -> Dictionary:
+	var watch := get_item_count("ah_hai_pocketwatch") > 0
+	if watch or get_quest_stage("fisherman_watch") == "in_progress":
+		return {
+			"visible": true, "title": "★ 支线 · 停摆的怀表", "ready": watch,
+			"detail": "把旧怀表交还月牙港东码头的阿海伯" if watch else "从港镇南下，搜索浅海湾古船的船头",
+		}
 	var bs_stage := get_quest_stage("blacksmith_ore")
 	if bs_stage == "in_progress":
 		var ore_cnt: int = get_item_count("blue_crystal_ore")
@@ -423,18 +471,157 @@ func get_active_quest_hint() -> Dictionary:
 		return {
 			"visible": true,
 			"title": "⚔ 古林试炼 · 讨伐苍苔树精",
-			"detail": "三大神装齐备！赴松林溪谷东北【古林祭坛】试刀（F 喝药）",
+			"detail": "装备齐备！赴松林溪谷东北【古林祭坛】试刀（F 喝药）",
 			"ready": true,
 		}
 	return {"visible": false, "title": "", "detail": "", "ready": false}
 
 
-func mark_vista_discovered(vista_id: String) -> bool:
-	if vista_id in discovered_vistas:
+func register_wind_stele(
+	stele_id: String,
+	stele_title: String,
+	spawn_pos: Vector2,
+	area_title: String,
+	area_subtitle: String,
+	scene_path: String = "res://world/island_overworld.tscn"
+) -> void:
+	if stele_id.is_empty():
+		return
+	_wind_steles[stele_id] = {
+		"id": stele_id,
+		"title": stele_title,
+		"scene_path": scene_path,
+		"spawn_pos": spawn_pos,
+		"area_title": area_title,
+		"area_subtitle": area_subtitle,
+	}
+
+
+func get_wind_stele_info(stele_id: String) -> Dictionary:
+	if _wind_steles.has(stele_id):
+		return (_wind_steles[stele_id] as Dictionary).duplicate()
+	if WIND_STELE_DEFAULTS.has(stele_id):
+		return (WIND_STELE_DEFAULTS[stele_id] as Dictionary).duplicate()
+	return {}
+
+
+func is_wind_stele_lit(stele_id: String) -> bool:
+	return has_flag("vista_" + stele_id) or (stele_id in discovered_vistas)
+
+
+func light_wind_stele(stele_id: String, stele_title: String = "") -> bool:
+	if stele_id.is_empty() or is_wind_stele_lit(stele_id):
 		return false
-	discovered_vistas.append(vista_id)
-	set_flag("vista_" + vista_id, true)
+	if stele_id not in discovered_vistas:
+		discovered_vistas.append(stele_id)
+	set_flag("vista_" + stele_id, true)
+	var title: String = stele_title
+	if title.is_empty():
+		var info := get_wind_stele_info(stele_id)
+		title = str(info.get("title", stele_id))
+	EventBus.waypoint_unlocked.emit(stele_id, title)
 	return true
+
+
+func get_lit_wind_steles() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for sid in WIND_STELE_ORDER:
+		if is_wind_stele_lit(sid):
+			var info := get_wind_stele_info(sid)
+			if not info.is_empty():
+				result.append(info)
+				seen[sid] = true
+	for dyn_id in _wind_steles.keys():
+		var sid := str(dyn_id)
+		if not seen.has(sid) and is_wind_stele_lit(sid):
+			result.append(get_wind_stele_info(sid))
+			seen[sid] = true
+	return result
+
+
+func get_lit_wind_stele_count() -> int:
+	return get_lit_wind_steles().size()
+
+
+func open_wind_stele_dialogue(current_stele_id: String) -> void:
+	var cur_info := get_wind_stele_info(current_stele_id)
+	var cur_title: String = str(cur_info.get("title", "风灵传送碑"))
+	var lit_list := get_lit_wind_steles()
+	var choices: Array = []
+	for entry in lit_list:
+		var target_id: String = str(entry.get("id", ""))
+		if target_id.is_empty() or target_id == current_stele_id:
+			continue
+		var target_title: String = str(entry.get("title", target_id))
+		choices.append({
+			"label": "✦ 传送至：%s" % target_title,
+			"action": func() -> void: fast_travel_to_stele(target_id),
+		})
+	choices.append({
+		"label": "留在原地",
+		"action": Callable(),
+	})
+
+	var prompt_line: String = ""
+	if choices.size() > 1:
+		prompt_line = "风灵共鸣已连通（已点亮 %d 座石碑）。选择目的地借风灵之力瞬间前往，或按 Esc 离开：" % lit_list.size()
+	else:
+		prompt_line = "当前仅点亮【%s】1 座风灵传送碑。前往月牙港镇东码头等区域点亮另一座石碑后，即可借风灵之力双向快速传送。" % cur_title
+
+	EventBus.dialogue_requested.emit({
+		"speaker": "✦ 风灵传送碑 · %s" % cur_title,
+		"portrait_id": "none",
+		"instant_text": true,
+		"lines": [prompt_line],
+		"choices": choices,
+	})
+
+
+func fast_travel_to_stele(target_stele_id: String) -> void:
+	if not is_wind_stele_lit(target_stele_id):
+		EventBus.toast_requested.emit("该风灵传送碑尚未点亮")
+		return
+	var info := get_wind_stele_info(target_stele_id)
+	if info.is_empty():
+		return
+
+	var target_scene: String = str(info.get("scene_path", "res://world/island_overworld.tscn"))
+	var target_pos: Vector2 = info.get("spawn_pos", Vector2(416, 216)) as Vector2
+	var target_title: String = str(info.get("title", target_stele_id))
+	var area_title: String = str(info.get("area_title", target_title))
+	var area_subtitle: String = str(info.get("area_subtitle", ""))
+
+	var cur_scene := get_tree().current_scene
+	if cur_scene != null and cur_scene.scene_file_path == target_scene:
+		SceneTransition.fade_and_execute(func() -> void:
+			var players := get_tree().get_nodes_in_group("player")
+			if not players.is_empty() and players[0] is Player:
+				var p := players[0] as Player
+				p.teleport_to(target_pos)
+			var cam := get_viewport().get_camera_2d()
+			if cam is FollowCamera:
+				(cam as FollowCamera).snap_to_target()
+			elif cam != null:
+				cam.global_position = target_pos
+				cam.reset_smoothing()
+			if current_area_title != area_title:
+				EventBus.area_changed.emit(area_title, area_subtitle)
+			EventBus.floating_text_requested.emit(target_pos + Vector2(0, -44), "✦ 风灵抵达", Color("#8ef6ff"), false)
+			EventBus.toast_requested.emit("借风灵之力抵达【%s】" % target_title)
+		)
+	else:
+		var preserve_hp: float = player_hp_cache
+		var players := get_tree().get_nodes_in_group("player")
+		if not players.is_empty() and players[0] is Player:
+			preserve_hp = (players[0] as Player).current_hp
+		set_custom_spawn(target_pos)
+		pending_toast_message = "借风灵之力抵达【%s】" % target_title
+		SceneTransition.change_scene(target_scene, "custom_pos", preserve_hp)
+
+
+func mark_vista_discovered(vista_id: String) -> bool:
+	return light_wind_stele(vista_id)
 
 
 func get_item_data(item_id: String) -> ItemData:
@@ -589,10 +776,6 @@ func get_total_material_count() -> int:
 	for key in inventory.keys():
 		total += int(inventory[key])
 	return total
-
-
-func _on_vista_opened(_vista_id: String, _title: String, _subtitle: String, _description: String, _image_path: String) -> void:
-	_open_modal("vista")
 
 
 func _on_item_showcase_opened(_item: ItemData, _count: int) -> void:

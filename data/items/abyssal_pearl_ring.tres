@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "abyssal_pearl_ring"
+display_name = "深海潮汐指环"
+category = "accessory"
+is_rare = true
+icon_id = "abyssal_pearl_ring"
+description = "幽蓝巨钳蟹守护的珍珠，随心跳缓缓吐纳潮汐。"
+perk_text = "近战 +4 / 重斩 +7 / 远程 +4，极限闪避窗口 +0.25 秒，每秒恢复 1.2 生命。"
+equip_slot = "accessory"
+melee_damage_bonus = 4.0
+charged_damage_bonus = 7.0
+ranged_damage_bonus = 4.0
+perfect_dodge_window_bonus = 0.25
+hp_regen_per_sec = 1.2

@@ -52,14 +52,14 @@ func _build_ui() -> void:
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(548, 286)
-	card.add_theme_stylebox_override("panel", _make_style(Color(0.09, 0.11, 0.16, 0.97), Color(0.55, 0.86, 0.94, 0.85), 2))
+	UiNinePatchTheme.apply_panel_style(card, UiNinePatchTheme.make_panel_main())
 	center.add_child(card)
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 12)
 	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 9)
-	margin.add_theme_constant_override("margin_bottom", 9)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
 	card.add_child(margin)
 
 	var root_v := VBoxContainer.new()
@@ -80,6 +80,7 @@ func _build_ui() -> void:
 	var close_btn := Button.new()
 	close_btn.text = "✕ 关闭 [Tab / Esc]"
 	close_btn.add_theme_font_size_override("font_size", 8)
+	UiNinePatchTheme.apply_button_styles(close_btn, false, Vector2(8, 3))
 	close_btn.pressed.connect(close_panel)
 	header.add_child(close_btn)
 
@@ -107,7 +108,7 @@ func _build_ui() -> void:
 
 	var mod_panel := PanelContainer.new()
 	mod_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mod_panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.14, 0.16, 0.92), Color(0.38, 0.85, 0.78, 0.65), 1))
+	UiNinePatchTheme.apply_panel_style(mod_panel, UiNinePatchTheme.make_slot_normal(Vector2(8, 6), Color(0.86, 1.0, 0.98, 1.0)))
 	left_col.add_child(mod_panel)
 
 	_mods_summary_label = Label.new()
@@ -130,6 +131,7 @@ func _build_ui() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right_col.add_child(scroll)
 
 	_equip_list_box = VBoxContainer.new()
@@ -138,7 +140,7 @@ func _build_ui() -> void:
 	scroll.add_child(_equip_list_box)
 
 	var mat_panel := PanelContainer.new()
-	mat_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.09, 0.13, 0.94), Color(0.55, 0.62, 0.72, 0.5), 1))
+	UiNinePatchTheme.apply_panel_style(mat_panel, UiNinePatchTheme.make_slot_normal(Vector2(8, 5)))
 	right_col.add_child(mat_panel)
 
 	_materials_box = HBoxContainer.new()
@@ -154,24 +156,33 @@ func _refresh() -> void:
 	for slot_key in ["weapon", "ranged", "cloak", "accessory"]:
 		var slot_label: String = str(GameState.SLOT_LABELS.get(slot_key, slot_key))
 		var item := GameState.get_equipped_item(slot_key)
-		var btn := Button.new()
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(0, 30)
-		btn.add_theme_font_size_override("font_size", 9)
 		if item != null:
-			btn.text = "[%s] %s  (点击卸下)" % [slot_label, item.display_name]
-			btn.icon = PixelArtFactory.get_item_icon(item.icon_id)
-			btn.expand_icon = true
-			btn.add_theme_stylebox_override("normal", _make_style(Color(0.15, 0.22, 0.28, 0.95), Color("#ffd478"), 1))
-			btn.pressed.connect(func() -> void:
-				GameState.unequip_slot(slot_key)
-				EventBus.toast_requested.emit("已卸下：%s" % item.display_name)
+			var card := _make_icon_card_button(
+				PixelArtFactory.get_item_icon(item.icon_id),
+				Vector2(22, 22),
+				"[%s] %s  (点击卸下)" % [slot_label, item.display_name],
+				"",
+				9,
+				Color("#f4f8fc"),
+				Color("#b8d8e6"),
+				UiNinePatchTheme.make_slot_active(),
+				UiNinePatchTheme.make_slot_active(Vector2(8, 4), Color(0.95, 1.0, 1.0, 1.0)),
+				30.0,
+				func() -> void:
+					GameState.unequip_slot(slot_key)
+					EventBus.toast_requested.emit("已卸下：%s" % item.display_name)
 			)
+			_slots_box.add_child(card)
 		else:
+			var btn := Button.new()
+			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.custom_minimum_size = Vector2(0, 30)
+			btn.add_theme_font_size_override("font_size", 9)
 			btn.text = "[%s] 未装备" % slot_label
 			btn.disabled = true
-			btn.add_theme_stylebox_override("disabled", _make_style(Color(0.09, 0.11, 0.15, 0.8), Color(0.36, 0.4, 0.48, 0.4), 1))
-		_slots_box.add_child(btn)
+			btn.add_theme_stylebox_override("disabled", UiNinePatchTheme.make_slot_disabled())
+			_slots_box.add_child(btn)
 
 	# 2. 生效词条总览（直接从 GameState.get_combat_modifiers() 纯数据生成！）
 	var mods := GameState.get_combat_modifiers()
@@ -208,30 +219,33 @@ func _refresh() -> void:
 			if item == null:
 				continue
 			var eq := GameState.is_item_equipped(item_id)
-			var btn := Button.new()
-			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			btn.custom_minimum_size = Vector2(0, 36)
-			btn.add_theme_font_size_override("font_size", 8)
 			var slot_txt: String = str(GameState.SLOT_LABELS.get(item.equip_slot, "装备"))
-			btn.text = "%s [%s] %s\n%s" % [
+			var title_txt := "%s [%s] %s" % [
 				item.display_name,
 				slot_txt,
 				"★已穿戴" if eq else "(点击穿戴)",
-				item.perk_text,
 			]
-			btn.icon = PixelArtFactory.get_item_icon(item.icon_id)
-			btn.expand_icon = true
-			var bg := Color(0.16, 0.26, 0.30, 0.96) if eq else Color(0.11, 0.14, 0.19, 0.92)
-			var bd := Color("#7ef5ff") if eq else Color(0.45, 0.5, 0.58, 0.55)
-			btn.add_theme_stylebox_override("normal", _make_style(bg, bd, 1))
-			btn.pressed.connect(func() -> void:
-				if eq:
-					GameState.unequip_slot(item.equip_slot)
-				else:
-					GameState.equip_item(item.item_id)
-					EventBus.toast_requested.emit("已穿戴：%s！" % item.display_name)
+			var normal_sb: StyleBox = UiNinePatchTheme.make_slot_active() if eq else UiNinePatchTheme.make_slot_normal()
+			var hover_sb: StyleBox = UiNinePatchTheme.make_slot_active()
+			var card := _make_icon_card_button(
+				PixelArtFactory.get_item_icon(item.icon_id),
+				Vector2(28, 28),
+				title_txt,
+				item.perk_text,
+				8,
+				Color("#fff3c4") if eq else Color("#f0f6fa"),
+				Color("#c5e8f0") if eq else Color("#a8b8c8"),
+				normal_sb,
+				hover_sb,
+				40.0,
+				func() -> void:
+					if eq:
+						GameState.unequip_slot(item.equip_slot)
+					else:
+						GameState.equip_item(item.item_id)
+						EventBus.toast_requested.emit("已穿戴：%s！" % item.display_name)
 			)
-			_equip_list_box.add_child(btn)
+			_equip_list_box.add_child(card)
 
 	# 4. 采集素材栏
 	for child in _materials_box.get_children():
@@ -267,20 +281,81 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _make_style(bg: Color, border: Color, bw: int = 1) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.border_width_left = bw
-	sb.border_width_right = bw
-	sb.border_width_top = bw
-	sb.border_width_bottom = bw
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	return sb
+func _make_icon_card_button(
+	icon_tex: Texture2D,
+	icon_size: Vector2,
+	title_text: String,
+	subtitle_text: String,
+	font_size: int,
+	title_color: Color,
+	subtitle_color: Color,
+	normal_style: StyleBox,
+	hover_style: StyleBox,
+	min_height: float,
+	on_pressed: Callable
+) -> PanelContainer:
+	var wrapper := PanelContainer.new()
+	wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrapper.custom_minimum_size = Vector2(0, min_height)
+	wrapper.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+
+	var btn := Button.new()
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	btn.add_theme_stylebox_override("normal", normal_style)
+	btn.add_theme_stylebox_override("hover", hover_style)
+	btn.add_theme_stylebox_override("pressed", hover_style)
+	btn.add_theme_stylebox_override("hover_pressed", hover_style)
+	btn.add_theme_stylebox_override("focus", hover_style)
+	btn.pressed.connect(on_pressed)
+	wrapper.add_child(btn)
+
+	var content_margin := MarginContainer.new()
+	content_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_margin.add_theme_constant_override("margin_left", 6)
+	content_margin.add_theme_constant_override("margin_right", 6)
+	content_margin.add_theme_constant_override("margin_top", 4)
+	content_margin.add_theme_constant_override("margin_bottom", 4)
+	wrapper.add_child(content_margin)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	content_margin.add_child(row)
+
+	var ic := TextureRect.new()
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.texture = icon_tex
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.custom_minimum_size = icon_size
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(ic)
+
+	var text_col := VBoxContainer.new()
+	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_col.add_theme_constant_override("separation", 1)
+	row.add_child(text_col)
+
+	var title_lbl := Label.new()
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_lbl.text = title_text
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.add_theme_font_size_override("font_size", font_size)
+	title_lbl.add_theme_color_override("font_color", title_color)
+	text_col.add_child(title_lbl)
+
+	if not subtitle_text.is_empty():
+		var sub_lbl := Label.new()
+		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sub_lbl.text = subtitle_text
+		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sub_lbl.add_theme_font_size_override("font_size", maxi(7, font_size - 1))
+		sub_lbl.add_theme_color_override("font_color", subtitle_color)
+		text_col.add_child(sub_lbl)
+
+	return wrapper

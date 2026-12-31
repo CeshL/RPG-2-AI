@@ -1,12 +1,16 @@
 class_name CrescentHarborChunk
 extends Node2D
-## 乐高区块 3：「月牙港镇」（风格 B · 热闹烟火海港集镇，40x18 瓦片 = 1280x576）
+## 乐高区块 3：「月牙港镇」（风格 B · 热闹烟火海港集镇，46x18 瓦片 = 1472x576）
 ## 西侧完全敞开无缝接松林溪谷；含中心石板喷泉广场、红炉铁匠铺（可推门进独立室内）、海风酒馆、
-## 港湾民居与杂货摊、临海木栈码头、第 2 座罗盘观景石碑与 3 位浮空模式走动闲聊镇民
+## 港湾民居与杂货摊、临海木栈码头、第 2 座风灵传送碑与 3 位浮空模式走动闲聊镇民
 
+const HarborTerrace := preload("res://world/common/harbor_terrace.gd")
+const IslandArt := preload("res://world/common/island_art.gd")
 const TILE_SIZE: int = 32
-const GRID_COLS: int = 40
+const GRID_COLS: int = 46
 const GRID_ROWS: int = 18
+const COTTAGE_POS := Vector2(936, 174)
+const COTTAGE_LAMP := COTTAGE_POS + Vector2(15, -27)  # 画布左上 (-62, -110) + 灯芯 (77, 83)
 
 const DOOR_PORTAL_SCENE: PackedScene = preload("res://entities/props/door_portal.tscn")
 const TOWN_NPC_SCENE: PackedScene = preload("res://entities/npcs/town_npc.tscn")
@@ -29,9 +33,10 @@ var _water_frame: int = 0
 var _boat_sprite: Sprite2D = null
 var _boat_base_y: float = 0.0
 var _smoke_timer: float = 0.0
-var _chimney_pos: Vector2 = Vector2(462, 48)
+var _chimney_pos: Vector2 = Vector2(462, 43)
 var _time_acc: float = 0.0
 var _night_glows: Array[Sprite2D] = []
+var _hai_npc: TownNpc = null
 var _glow_material: CanvasItemMaterial = null
 var _glow_texture: Texture2D = null
 
@@ -53,11 +58,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time_acc += delta
 
-	# 喷泉水花循环
+	# 喷泉 4 帧丝滑水花循环
 	_fountain_timer += delta
-	if _fountain_timer >= 0.34:
+	if _fountain_timer >= 0.17:
 		_fountain_timer = 0.0
-		_fountain_frame = (_fountain_frame + 1) % 2
+		_fountain_frame = (_fountain_frame + 1) % 4
 		if _fountain_sprite != null:
 			_fountain_sprite.texture = PixelArtTown.get_fountain_frame(_fountain_frame)
 
@@ -65,9 +70,10 @@ func _process(delta: float) -> void:
 	_water_timer += delta
 	if _water_timer >= 0.38:
 		_water_timer = 0.0
-		_water_frame = (_water_frame + 1) % 3
+		_water_frame = (_water_frame + 1) % 9
 		for i in range(_water_tiles.size()):
-			_water_tiles[i].texture = PixelArtFactory.get_stream_tile((_water_frame + i) % 3)
+			var tile := _water_tiles[i]
+			tile.texture = IslandArt.sea(int(tile.position.x / TILE_SIZE) - 36, _water_frame + i)
 
 	# 港湾小渔船随海浪轻晃
 	if _boat_sprite != null:
@@ -95,8 +101,11 @@ func _build_ground() -> void:
 			tile.centered = false
 			tile.position = Vector2(col * TILE_SIZE, row * TILE_SIZE)
 
-			if _is_harbor_water(col, row):
-				tile.texture = PixelArtFactory.get_stream_tile((row + col) % 3)
+			if row >= 16 and col >= 23 and col <= 27:
+				tile.texture = PixelArtTown.get_cobble_tile(col % 3)
+				ground_layer.add_child(tile)
+			elif _is_harbor_water(col, row):
+				tile.texture = IslandArt.sea(col - 36, _water_tiles.size())
 				ground_layer.add_child(tile)
 				_water_tiles.append(tile)
 			elif _is_pier_deck(col, row):
@@ -118,18 +127,21 @@ func _build_ground() -> void:
 
 
 func _is_harbor_water(col: int, row: int) -> bool:
-	if col >= 33 and (row <= 5 or row >= 13):
+	if col >= 36 and (row <= 5 or row >= 13):
 		return true
-	if col >= 38:
+	if col >= 43:
 		return true
 	return false
 
 
 func _is_pier_deck(col: int, row: int) -> bool:
-	return col >= 30 and col <= 37 and row >= 6 and row <= 12
+	return col >= 30 and col <= 42 and row >= 6 and row <= 12
 
 
 func _is_plaza_cobble(col: int, row: int) -> bool:
+	# 北街东端接木栈道，沿北岸延长商街。
+	if col >= 30 and col <= 35 and row >= 4 and row <= 5:
+		return true
 	if col >= 8 and col <= 29 and row >= 4 and row <= 15:
 		return true
 	if col >= 6 and col <= 8 and row >= 10 and row <= 14:
@@ -145,15 +157,15 @@ func _build_boundaries() -> void:
 	var w: float = float(GRID_COLS * TILE_SIZE)
 	var h: float = float(GRID_ROWS * TILE_SIZE)
 
-	# 北、南、东三面边界（西侧完全敞开无缝接松林溪谷！）
+	# 西侧无缝接松林溪谷，南侧 23..27 列接下街渔人巷。
 	_add_rect_collider(boundaries, Vector2(w * 0.5, -8.0), Vector2(w + 32.0, 32.0))
-	_add_rect_collider(boundaries, Vector2(w * 0.5, h + 8.0), Vector2(w + 32.0, 32.0))
+	HarborTerrace.build(ground_layer, boundaries)
 	_add_rect_collider(boundaries, Vector2(w + 16.0, h * 0.5), Vector2(32.0, h + 64.0))
 
 	# 东港海水区阻挡（water_barrier：挡脚步但允许箭矢与视线越过海面）
-	_add_rect_collider(water_barriers, Vector2(36.5 * TILE_SIZE, 3.0 * TILE_SIZE), Vector2(7.0 * TILE_SIZE, 6.0 * TILE_SIZE))
-	_add_rect_collider(water_barriers, Vector2(36.5 * TILE_SIZE, 15.5 * TILE_SIZE), Vector2(7.0 * TILE_SIZE, 5.0 * TILE_SIZE))
-	_add_rect_collider(water_barriers, Vector2(39.0 * TILE_SIZE, 9.5 * TILE_SIZE), Vector2(2.0 * TILE_SIZE, 7.0 * TILE_SIZE))
+	_add_rect_collider(water_barriers, Vector2(41.0 * TILE_SIZE, 3.0 * TILE_SIZE), Vector2(10.0 * TILE_SIZE, 6.0 * TILE_SIZE))
+	_add_rect_collider(water_barriers, Vector2(41.0 * TILE_SIZE, 15.5 * TILE_SIZE), Vector2(10.0 * TILE_SIZE, 5.0 * TILE_SIZE))
+	_add_rect_collider(water_barriers, Vector2(44.5 * TILE_SIZE, 9.5 * TILE_SIZE), Vector2(3.0 * TILE_SIZE, 7.0 * TILE_SIZE))
 
 
 func _add_rect_collider(parent_body: StaticBody2D, center: Vector2, rect_size: Vector2) -> void:
@@ -173,7 +185,8 @@ func _populate_town() -> void:
 		Vector2(0, -68),
 		Vector2(138, 48),
 		Vector2(0, -24),
-		"⚒ 红炉铁匠铺"
+		"⚒ 红炉铁匠铺",
+		Vector2i(15, 140), 140
 	)
 	var bs_door := DOOR_PORTAL_SCENE.instantiate() as DoorPortal
 	bs_door.position = Vector2(444, 186)
@@ -190,7 +203,8 @@ func _populate_town() -> void:
 		Vector2(0, -64),
 		Vector2(124, 46),
 		Vector2(0, -23),
-		"🍺 海风酒馆"
+		"🍺 海风酒馆",
+		Vector2i(19, 134), 120
 	)
 	_spawn_flavor_interactable(
 		Vector2(746, 186),
@@ -207,14 +221,15 @@ func _populate_town() -> void:
 			})
 	)
 
-	# 3. 南西侧红瓦民居 + 广场南侧两座热闹杂货摊
+	# 3. 北街东端红瓦民居 + 广场南侧两座热闹杂货摊
 	_spawn_building(
 		PixelArtTown.get_cottage_building(0),
-		Vector2(364, 514),
+		COTTAGE_POS,
 		Vector2(0, -52),
 		Vector2(94, 38),
 		Vector2(0, -19),
-		""
+		"",
+		Vector2i(19, 110), 95
 	)
 	_spawn_building(
 		PixelArtTown.get_market_stall(0),
@@ -222,15 +237,17 @@ func _populate_town() -> void:
 		Vector2(0, -24),
 		Vector2(62, 22),
 		Vector2(0, -11),
-		""
+		"",
+		Vector2i(8, 54), 60, 8
 	)
 	_spawn_building(
 		PixelArtTown.get_market_stall(1),
-		Vector2(804, 492),
+		Vector2(686, 492),
 		Vector2(0, -24),
 		Vector2(62, 22),
 		Vector2(0, -11),
-		""
+		"",
+		Vector2i(8, 54), 60, 8
 	)
 
 	# 4. 中心石板广场：海风喷泉（动态水花）
@@ -239,8 +256,8 @@ func _populate_town() -> void:
 	fountain.collision_layer = 1
 	fountain.collision_mask = 0
 	var f_shadow := Sprite2D.new()
-	f_shadow.texture = PixelArtFactory.get_shadow_texture(68, 22)
-	f_shadow.position = Vector2(0, 6)
+	f_shadow.texture = PixelArtFactory.get_fountain_shadow_texture(54, 16)
+	f_shadow.position = Vector2(1, 1)
 	f_shadow.z_index = -1
 	fountain.add_child(f_shadow)
 	_fountain_sprite = Sprite2D.new()
@@ -259,24 +276,27 @@ func _populate_town() -> void:
 	for lamp_pos in [Vector2(314, 240), Vector2(538, 214), Vector2(852, 214), Vector2(968, 250), Vector2(968, 376)]:
 		_spawn_lamp(lamp_pos)
 
-	for win_pos in [Vector2(382, 134), Vector2(444, 152), Vector2(716, 134), Vector2(776, 134), Vector2(364, 480)]:
+	for win_pos in [Vector2(385, 139), Vector2(444, 152), Vector2(709, 140), Vector2(784, 140), COTTAGE_LAMP]:
 		_spawn_night_glow_at(win_pos, 1.35)
 
-	_spawn_bench(Vector2(1062, 356))
+	_spawn_building(PixelArtTown.get_cottage_building(1), Vector2(1080, 174),
+		Vector2(0, -52), Vector2(94, 38), Vector2(0, -19), "潮汐旅舍", Vector2i(19, 110), 95)
+	_spawn_night_glow_at(Vector2(1095, 147), 1.35)
+	_spawn_lamp(Vector2(1346, 384))
+	_spawn_bench(Vector2(1216, 356))
 	_boat_sprite = Sprite2D.new()
 	_boat_sprite.texture = PixelArtTown.get_harbor_boat()
-	_boat_sprite.position = Vector2(1152, 138)
+	_boat_sprite.position = Vector2(1300, 138)
 	_boat_base_y = 138.0
 	entities_layer.add_child(_boat_sprite)
 
-	# 6. 东侧木栈码头：第 2 座罗盘观景石碑（眺望全岛海湾与群山！）
+	# 6. 东侧木栈码头：第 2 座风灵传送碑（点亮后可与风鸣悬崖等区域双向快速传送）
 	var harbor_vista := VISTA_STELE_SCENE.instantiate() as VistaStele
 	harbor_vista.vista_id = "crescent_harbor"
-	harbor_vista.vista_title = "月牙港镇 · 东码头海湾远眺"
-	harbor_vista.vista_subtitle = "风鸣海屿 · 第 2 座罗盘石碑"
-	harbor_vista.vista_description = "海港集市的笑声随暖风飘散在海面，回望西侧郁郁葱葱的松林溪谷与高耸的风鸣悬崖，整座岛屿的旅途尽收眼底。"
-	harbor_vista.vista_image_path = "res://docs/concept/concept_island_overview.jpg"
-	harbor_vista.position = Vector2(1144, 256)
+	harbor_vista.stele_title = "月牙港镇 · 东码头"
+	harbor_vista.area_title = "月牙港镇 · 上街广场"
+	harbor_vista.area_subtitle = "推门进红炉铁匠铺 | 东端码头风灵传送碑"
+	harbor_vista.position = to_local(GameState.WIND_STELE_DEFAULTS["crescent_harbor"].spawn_pos) - harbor_vista.arrival_offset
 	entities_layer.add_child(harbor_vista)
 
 	# 7. 镇口可开采蓝晶矿簇 ×2 + 广场角落草药补给箱（确保一趟就能造齐三大神装）
@@ -293,6 +313,16 @@ func _populate_town() -> void:
 		_spawn_pine_tree(pos)
 
 	# 9. 三位热闹烟火镇民（全员 MOTION_MODE_FLOATING + 走动闲逛 + 立绘对话）
+	var signpost := Sprite2D.new()
+	signpost.texture = PixelArtFactory.get_portal_signpost()
+	signpost.position = Vector2(702, 532)
+	entities_layer.add_child(signpost)
+	var label := Label.new()
+	label.text = "↓ 渔人巷"
+	label.position = Vector2(-29, -29)
+	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_constant_override("outline_size", 3)
+	signpost.add_child(label)
 	_spawn_town_npcs()
 
 
@@ -360,18 +390,12 @@ func _spawn_town_npcs() -> void:
 	hai.display_name = "老渔夫阿海伯"
 	hai.position = Vector2(1012, 298)
 	hai.patrol_offsets = [Vector2(0, 0), Vector2(76, 18), Vector2(24, 54)]
-	hai.set_talk_handler(func(_n: TownNpc) -> void:
-		EventBus.dialogue_requested.emit({
-			"speaker": "老渔夫 · 阿海伯",
-			"portrait_id": "fisherman",
-			"lines": [
-				"海风暖洋洋的，正是停船晒网的好天气。码头最东边那座古石碑，你去眺望过没有？",
-				"最近天黑时，北边云海里的白色神殿总发微光……连松林里的史莱姆和哥布林都躁动起来了，旅人出门可得把武器磨亮咯。"
-			],
-			"choices": [],
-		})
-	)
+	hai.set_talk_handler(_talk_to_hai)
 	entities_layer.add_child(hai)
+	_hai_npc = hai
+	_update_hai_marker()
+	EventBus.inventory_changed.connect(_on_inventory_changed_for_hai)
+	EventBus.quest_updated.connect(_on_quest_updated_for_hai)
 
 	# 镇民 3：广场见习水手小洛
 	var luo := TOWN_NPC_SCENE.instantiate() as TownNpc
@@ -394,6 +418,49 @@ func _spawn_town_npcs() -> void:
 	entities_layer.add_child(luo)
 
 
+func _on_inventory_changed_for_hai(_inventory: Dictionary) -> void:
+	_update_hai_marker()
+
+
+func _on_quest_updated_for_hai(quest_id: String, _stage: String) -> void:
+	if quest_id == "fisherman_watch":
+		_update_hai_marker()
+
+
+func _update_hai_marker() -> void:
+	if not is_instance_valid(_hai_npc):
+		return
+	var hai := _hai_npc
+	var stage := GameState.get_quest_stage("fisherman_watch")
+	if stage == "completed":
+		hai.set_overhead_marker("")
+	elif GameState.get_item_count("ah_hai_pocketwatch") > 0:
+		hai.set_overhead_marker("?", Color("#88ffdb"))
+	else:
+		hai.set_overhead_marker("!" if stage == "not_started" else "…")
+
+
+func _talk_to_hai(_npc: TownNpc) -> void:
+	var stage := GameState.get_quest_stage("fisherman_watch")
+	var lines: Array = []
+	if stage == "completed":
+		lines = ["你听，滴答、滴答……它又走起来了。夜里去断桥看看吧，海那边的白石神殿会发光。"]
+	elif GameState.consume_item("ah_hai_pocketwatch", 1):
+		GameState.set_quest_stage("fisherman_watch", "completed")
+		GameState.add_item_by_id("tidal_glow_crystal", 2)
+		GameState.add_item_by_id("healing_potion", 2)
+		lines = [
+			"这尾小鱼……是我闺女刻的！上回在古船边收网，它就从衣袋里滑了出去。多谢你啊，旅人。",
+			"收下潮汐荧光晶 ×2 和回春药剂 ×2。再去西崖洞里采些晶石，红炉铁匠铺就能给你打把沧澜断潮剑！"
+		]
+	elif stage == "not_started":
+		GameState.set_quest_stage("fisherman_watch", "in_progress")
+		lines = ["我在南边浅海湾收网时弄丢了怀表。那是闺女送我的，上面刻着小鱼。", "从集市南口下石阶，沿东滩走到那艘百年古船，帮我在船头找找吧。"]
+	else:
+		lines = ["怀表大概卡在古船船头的礁石里。留神潮水里那些背着螺壳的小家伙！"]
+	EventBus.dialogue_requested.emit({"speaker": "老渔夫 · 阿海伯", "portrait_id": "fisherman", "lines": lines, "choices": []})
+
+
 func _build_region_trigger() -> void:
 	var area := Area2D.new()
 	area.collision_layer = 0
@@ -408,20 +475,26 @@ func _build_region_trigger() -> void:
 	area.add_child(cs)
 	area.body_entered.connect(func(body: Node2D) -> void:
 		if body is Player:
-			EventBus.area_changed.emit("月牙港镇 · 海港集市", "推门进红炉铁匠铺 | 东端码头观景石碑")
+			EventBus.area_changed.emit("月牙港镇 · 上街广场", "推门进红炉铁匠铺 | 东端码头风灵传送碑")
 	)
 	add_child(area)
 
 
-func _spawn_building(tex: Texture2D, pos: Vector2, spr_offset: Vector2, col_size: Vector2, col_offset: Vector2, sign_text: String) -> void:
+func _spawn_building(
+	tex: Texture2D, pos: Vector2, spr_offset: Vector2, col_size: Vector2, col_offset: Vector2,
+	sign_text: String, wall_start: Vector2i, wall_width: int, shadow_height: int = 10
+) -> void:
 	var body := StaticBody2D.new()
 	body.position = pos
 	body.collision_layer = 1
 	body.collision_mask = 0
 
 	var shadow := Sprite2D.new()
-	shadow.texture = PixelArtFactory.get_shadow_texture(int(col_size.x + 18), 18)
-	shadow.position = Vector2(0, 4)
+	# wall_start 是图中墙基末行的首个实像素。左上角定位，避免奇数宽度产生半像素偏移。
+	shadow.centered = false
+	shadow.texture = PixelArtFactory.get_building_shadow_texture(wall_width, shadow_height)
+	var wall_left := spr_offset - tex.get_size() * 0.5 + Vector2(wall_start)
+	shadow.position = wall_left + Vector2(0, 1 - shadow_height * 0.5)
 	shadow.z_index = -1
 	body.add_child(shadow)
 
@@ -477,7 +550,7 @@ func _spawn_lamp(pos: Vector2) -> void:
 	var halo := Sprite2D.new()
 	halo.texture = _glow_texture
 	halo.material = _glow_material
-	halo.position = Vector2(0, -34)
+	halo.position = Vector2(0, -38)
 	halo.scale = Vector2(1.45, 1.45)
 	halo.z_index = 4
 	body.add_child(halo)
@@ -532,6 +605,11 @@ func _spawn_bench(pos: Vector2) -> void:
 	body.position = pos
 	body.collision_layer = 1
 	body.collision_mask = 0
+	var shadow := Sprite2D.new()
+	shadow.texture = PixelArtFactory.get_building_shadow_texture(36, 8)
+	shadow.position = Vector2(0, 1)
+	shadow.z_index = -1
+	body.add_child(shadow)
 	var spr := Sprite2D.new()
 	spr.texture = PixelArtTown.get_bench_texture()
 	spr.position = Vector2(0, -10)
@@ -569,8 +647,8 @@ func _spawn_pine_tree(pos: Vector2) -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	var shadow := Sprite2D.new()
-	shadow.texture = PixelArtFactory.get_shadow_texture(42, 14)
-	shadow.position = Vector2(0, 2)
+	shadow.texture = PixelArtFactory.get_pine_shadow_texture()
+	shadow.position = Vector2(0, -1)
 	shadow.z_index = -1
 	body.add_child(shadow)
 	var spr := Sprite2D.new()

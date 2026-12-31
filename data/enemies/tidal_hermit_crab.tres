@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://data/enemy_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/pine_herb.tres" id="2_drop"]
+
+[resource]
+script = ExtResource("1_script")
+enemy_id = "tidal_hermit_crab"
+display_name = "潮汐寄居蟹"
+enemy_type = "crab"
+max_hp = 62.0
+move_speed = 60.0
+chase_range = 147.0
+attack_range = 38.0
+attack_damage = 14.0
+attack_windup = 0.53
+attack_cooldown = 1.2
+knockback_resistance = 0.35
+drop_item = ExtResource("2_drop")
+drop_chance = 0.55

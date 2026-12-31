@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://data/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "ah_hai_pocketwatch"
+display_name = "阿海伯的旧怀表"
+category = "key_item"
+is_rare = true
+icon_id = "ah_hai_pocketwatch"
+description = "铜盖内侧刻着一条小鱼，表针停在退潮的时刻。"
+perk_text = "带回月牙港东码头，交给阿海伯。"
