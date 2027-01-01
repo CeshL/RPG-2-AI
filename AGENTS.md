@@ -1,125 +1,85 @@
-# AGENTS.md — 《风鸣海屿》项目协作与工程宪章
+# AGENTS.md — 《风鸣海屿》AI 协作与工程规则
 
-本文件供所有接入本项目的 AI Agent（**Antigravity / Gemini 4 Carbon**、**Codex / GPT 6.3 Astra** 等）在开局时自动读取并严格遵守。
-
----
-
-## 1. 项目概览与硬规格
-
-- **项目定位**：2D 俯视角（3/4 Top-down）纯像素微缩开放世界日式西幻 ARPG（**AI 教学 + AI 协作开发**双轨项目）。
-- **引擎版本**：**Godot 4.8**（`Forward Plus`）
-- **本机控制台校验路径**：`F:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`
-- **画布与像素标尺**：虚拟画布 `640×360`（默认窗口 `1280×720`），`Nearest` 像素过滤，`snap_2d_transforms_to_pixel=true`；地块 `32×32`，主角单帧 `64×64`（净高约 `44px`，3~3.5 头身），所有角色/摆件原点锚定在脚底配合 `Y-Sort`。
-- **详细进度、教学规范与美术锚点**：见 [AI教学与项目进度.md](AI教学与项目进度.md) 与 [设计文档.md](设计文档.md)。
+本文件供所有接入本项目的 AI 自动读取并严格遵守。
 
 ---
 
-## 2. Kettu 跨引擎协作协议（模式 1 · 双主力 + 一名非常驻专家）
+## 1. 项目规格与文档导航
 
-本项目在 Kettu 中采用 **Gemini 4 Carbon（主力统筹/教学/验收）+ GPT 6.3 Astra（主力编码）+ Gemini 4 Neon（非常驻独立技术审查员与备用执行者）** 的分层协作架构；**制作人拥有全部最终决策权**。
-
-### 2.1 Gemini 4 Carbon（`antigravity / gemini-4-carbon`，High）职责
-- 担任**技术总监、总架构师、策划顾问、游戏设计导师与常规代码监理**。
-- **严守“只聊不动手”边界**：在策划讨论、架构教学、互动图解演示、实战题复盘与方案收口阶段，**未收到制作人明确“开工/修改”指令前，严禁擅自改动代码或场景文件，也不得提前派单给编码 Agent**。
-- **跨引擎派单规则**：制作人拍板开工后，通过 Kettu `start_session`（首次）或 `send_message`（同功能连续迭代）把完整**五段式工单**（① 玩法目标 → ② 架构与 `.tres` 落点 → ③ 状态机/信号/弹窗锁边界 → ④ 验收红线 → ⑤ 不动清单）派给 **`agent: "codex"`, `model: "gpt-6.3-astra"`**。
-  - **权限继承**：派单给编码执行者时**省略 `mode`**，让其自动继承主会话权限，禁止误传 `read-only`（只读独立审查除外）。
-  - **Astra 推理强度三档标准（兼顾稳定性与 ChatGPT Plus 额度）**：
-    - **简单难度 → `effort: "medium"`**：数值/手感微调、文案/资源路径修改、新增简单 `.tres` 数据卡、定位明确的小 Bug 修复、复用现成美术脚本跑参或制作人授权的定点像素微调；
-    - **常规开发（默认）→ `effort: "high"`**：新 NPC/交互物、一般 UI 面板、常规区块搭建与普通系统开发；
-    - **极难任务 → `effort: "xhigh"`**：复杂多阶段 Boss 状态机、跨区块/存档系统重构、疑难物理或并发 Bug；
-    - **默认不使用 `low` 与 `max`**（避免 `low` 漏看上下文引发返工，也避免 `max` 过度消耗 Plus 额度；仅当制作人明确指定时才破例使用）。
-  - **会话复用**：同一功能连续迭代优先用 `send_message` 复用同一个 Codex 会话保持上下文；切换至独立大模块时再归档旧会话、开新会话防上下文漂移。
-- **完工复核与沉淀**：Astra 回报完成后，读取改动、核对是否触碰下方工程红线并交付制作人 `F5` 实机验收，同步将工程进度与待讲实战素材沉淀进 [AI教学与项目进度.md](AI教学与项目进度.md)（完工交付回复不直接附带教学，待制作人发起后再单独开展教学，是否留在同一会话或另开新会话均由制作人决定）；遇到高风险架构改动或疑难卡点时，可向制作人提议启用 Neon 介入。
-
-### 2.2 GPT 6.3 Astra（`codex / gpt-6.3-astra`）职责
-- 担任**首席程序员**：主力代码编写、Godot 场景/资源搭建与无头校验执行者。
-- 收到 Carbon 派单，或制作人在 `F5` 试玩后直接进入本会话做高频手感/数值微调时，**直接落实改动并在交付前跑完 Godot 无头校验**。
-- 严格遵守工单的“不动清单”与本文件全部架构红线；发现架构冲突、隐藏隐患或范围超出工单时，优先在回报中明确标注，勿擅自大改无关系统。
-
-### 2.3 Gemini 4 Neon（`antigravity / gemini-4-neon`，XHigh）职责：非常驻独立技术审查员与备用执行者
-- **非常驻原则**：默认**不参与日常开发**，严禁每次开发完成后机械调用 Neon，避免重工与额外额度消耗。常规调手感、加普通 NPC/道具、常规功能开发一律仅由 Carbon + Astra 双主力完成。
-- **独立技术审查（高风险按需触发）**：
-  - 适用于重大底层架构重构、存档系统兼容迁移、开放世界区块加载机制、跨场景状态同步等高风险改动；
-  - 审查范围涵盖 **Carbon 的原始设计方案** 与 **Astra 的实际代码实现**（打破同源验收盲区）；
-  - 必须使用**全新独立上下文**，仅提供原始需求、工程规范与实际代码，**避免提前剧透 Carbon 与 Astra 的既有结论**；
-  - 审查期间**仅做只读审查，严禁直接修改正式项目文件**；输出须标明具体代码位置、触发条件、游戏内实际表现与建议方案，并明确区分**已验证缺陷**与**潜在风险**。
-- **疑难 Bug 第二意见**：同一 Bug 由 Astra 连续两轮修复仍未解决时，Carbon 可提议调用 Neon 在全新上下文里独立分析根因，避免在同一错误假设上持续兜圈。
-- **备用编码执行（额度/可用性兜底）**：
-  - 当 Astra 额度耗尽、不可用或制作人明确指定时，Neon 可临时接替主力编码；
-  - 切换编码 Agent 前，必须确认原执行 Agent 已停止修改文件，**若原 Codex/Astra 会话因限额失败而改由备用 Agent 接手，必须立刻通过 `archive_session` 归档/关闭该失败会话**（严防 Kettu 在 Plus 额度重置后自动向该会话发 `plan limit has reset` 唤醒偷跑扣额度并覆盖新代码），同时核对 `git status` 或按阶段做本地 `git commit` 划清交接边界；接替期间严守本文件全部工程红线与无头校验。
-- **调度权限与写锁红线**：
-  - Neon 的调用由**制作人决定**，Carbon 可主动提议，**严禁未经制作人授权自动启动额外审查会话**；
-  - 同一时间仅允许**一个**编码 Agent 修改正式项目文件；最终技术决策由 Carbon 汇总，制作人拍板。
+- **项目定位**：2D 俯视角（3/4 Top-down）像素风微缩开放世界日式西幻 ARPG（AI 协作开发 + 边做边学）。
+- **引擎与校验程序**：Godot 4.8（`Forward Plus`），控制台路径：`F:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`。
+- **画面与像素标尺**：逻辑画布 `640×360`（默认窗口 `1280×720`），`Nearest` 过滤，`snap_2d_transforms_to_pixel=true`；地块 `32×32`，主角单帧 `64×64`（净高约 `44px`，3~3.5 头身），脚底对齐并启用 `Y-Sort`（按上下位置遮挡排序）。
+- **当前启用的生图方案（总开关）**：**方案 A** — 详见 [方案A-网页辅助生图.md](docs/生图方案/方案A-网页辅助生图.md)（备选：[原方案-手动生图.md](docs/生图方案/原方案-手动生图.md)；未启用方案忽略，切换只需改这一行）。
+- **其他文档**：游戏蓝图见 [设计文档.md](设计文档.md)，实时进度与缺图清单见 [项目进度.md](项目进度.md)，通用生图模板与本地切图命令见 [美术指南.md](docs/美术指南.md)。
 
 ---
 
-## 3. 四层解耦架构与 8 层物理规范
+## 2. 多 AI 协作分工（制作人拥有最终决定权）
 
-### 3.1 目录分层（严禁跨层写死硬引用，如 `get_node("../HUD")`）
-- `project.godot`：像素设置、`InputMap`（按动作名解耦，严禁硬编码按键）、8 层物理表、4 个 Autoload。
-- `autoload/`：常驻全局单例
-  - `event_bus.gd`：跨模块全局广播（相机、HUD、地名、对话、打造、任务更新）
-  - `game_state.gd`：实名弹窗锁 `_active_modals`、`world_flags`、四槽装备与纯数据 `get_combat_modifiers()`、3 槽 JSON 存档
-  - `game_feel.gd`：基于真实毫秒时钟 `Time.get_ticks_msec()` 的顿帧与极限闪避子弹时间
-  - `scene_transition.gd`：室内/地下洞窟黑屏淡入淡出切图及 `custom_spawn_pos` 精确落点路由
-- `core/`：通用无业务底座（`CombatActor` / `DamageData` / `Hitbox` / `Hurtbox` / `Interactable` / `placeholder/` 热插拔像素占位工厂）
-- `data/`：只读 `Resource` 模板与 `.tres` 数据卡（武器、道具、配方、宝箱、敌怪）
-- `entities/`、`world/`（`chunks/` 室外无缝乐高区块 + `interiors/` 独立室内）、`ui/`：具体游戏内容
-
-### 3.2 信号边界口诀
-- **仅影响单个具体个体**（这扇门 / 这只木桩 / 这位 NPC）→ 节点局部 `signal`（如 `Interactable.interacted`、`CombatActor.damaged`）。
-- **跨模块通知全场总管**（HUD / 相机 / 全局锁 / 音效）→ 全局 `EventBus`。
-
-### 3.3 8 层 2D 物理碰撞表
-- Layer 1 `world`：地形边界、悬崖、树干、静态阻挡
-- Layer 2 `player`：主角脚底刚体（翻滚期间关闭 Layer 3 碰撞实现穿怪）
-- Layer 3 `enemy`：敌怪 / 木桩 / 城镇 NPC 实体占位（`collision_mask = 5`，只撞 `world` 与同类）
-- Layer 4 `player_hitbox` ↔ Layer 7 `enemy_hurtbox`：玩家及友方命中敌方/可破坏物
-- Layer 6 `enemy_hitbox` ↔ Layer 5 `player_hurtbox`：敌方命中玩家
-- Layer 8 `interactable`：所有按 `E` 交互雷达层
+- **Gemini 4 Carbon（主力统筹 / 策划 / 教学 / 验收）**：
+  - **讨论阶段严禁动手**：未获制作人明确“开工/修改”指令前，禁止改代码、改场景或提前派单。
+  - **派单给编码 AI**：制作人拍板后，将清晰任务发给 `codex / gpt-6.3-astra`（写明玩法目标、`.tres` 与目录落点、状态与弹窗边界、验收要求、禁止修改范围）。派单时**省略 `mode`** 自动继承主权限；推理强度分三档：`medium`（调数值/改文案/小 Bug/跑脚本）、`high`（常规功能，默认）、`xhigh`（复杂 Boss/大重构/疑难 Bug），默认不用 `low`/`max`。同功能复用会话（`send_message`），换大模块再开新会话。
+  - **完工复核**：核对改动、更新 [项目进度.md](项目进度.md) 并交付 `F5` 验收；**交付回复不顺带讲课**，等制作人发起再单独教学。
+- **GPT 6.3 Astra（主力编码）**：负责写代码、搭场景与运行无头校验；遵守禁止修改范围，发现范围外隐患在回报中说明，不擅自大改无关系统。
+- **Gemini 4 Neon（非常驻独立审查 & 备用编码）**：
+  - **默认不参与日常开发**，仅在制作人批准后启用。
+  - 高风险架构重构或同一 Bug 连续两轮未修好时，用**全新只读上下文**独立审查方案与代码，不改正式文件。
+  - 仅在 Astra 额度耗尽/不可用或制作人指定时接替编码；接手前必须确认原会话已停手，若原 Codex/Astra 会话因限额失败，须立刻 `archive_session` 归档（防额度重置后自动唤醒覆盖代码）。**同一时间只允许一个 AI 修改正式文件。**
 
 ---
 
-## 4. Godot 4 工程与玩法铁律（改动必检）
+## 3. 代码分层与 8 层物理表
 
-1. **俯视角活物必开 `MOTION_MODE_FLOATING`**：主角、敌怪、NPC 等 `CharacterBody2D` 一律 `motion_mode = 1`，禁止保留默认横版 `GROUNDED`。
-2. **击退严禁累乘进 `velocity`**：必须拆分 `_move_velocity` 与 `_hurt_knockback_velocity` 赋值叠加（`velocity = _move_velocity + _hurt_knockback_velocity`）。
-3. **攻击判定提前 1 帧转枪口**：`TELEGRAPH` 前摇首帧就旋转好 `AttackPivot`（确保 2D 物理重叠缓存刷新），且地面视觉红圈略宽于实际 `Hitbox`。
-4. **无敌帧闪避即销账**：敌方 `Hitbox` 擦碰到处于 `is_dodge_evading` 的 `Hurtbox` 时，立即加入本次挥砍的 `_hit_hurtboxes` 去重名单并触发 `Hurtbox.dodged`；主角保持 `process_physics_priority = -10`。
-5. **敌怪与 Boss 状态机防死锁**：
-   - 室外普通小怪超距 `460px` 自动休眠；脱战走独立 `RETURN_HOME` 返巢态，禁止边界处 `CHASE ↔ PATROL` 互切死锁。
-   - Boss 蓄力与出招阶段霸体（挨打仅闪白微退不进 `HURT`），招后留独立 `RECOVERY` 破绽窗；选招按距离分桶并带 `_same_move_streak` 防复读衰减（用 1 次 `×0.45`，连用 2 次归零）。
-6. **跨区块动态生成必“先入树再设坐标”**：在带全局偏移的无缝区块内动态生成投射物/地刺/特效时，必须先 `add_child()` 入树，再赋 `global_position`。
-7. **数据驱动红线**：
-   - `.tres` 为出厂只读说明书，严禁运行期改写；动态世界进度按唯一 ID 写入 `GameState.world_flags`。
-   - 装备词条统一经 `GameState.get_combat_modifiers()` 汇总，主角与 UI 共读同一份 `_combat_mods`，严禁在 `player.gd` 硬写装备 ID `if` 分支。
-8. **弹窗锁与可打断读条红线**：
-   - 多层弹窗统一通过 `GameState` 的 `_active_modals` 实名数组开关，关窗须 `set_input_as_handled()`，同键双义（如 `Esc`）遵守 `150ms` `was_modal_closed_recently` 余震冷却。
-   - 慢走读条消耗品（如喝药）前置拦满血/空库，仅在读条完成帧扣减物品，中途翻滚或受击打断绝不白吞药。
-9. **2D 昼夜与切图隔离**：
-   - 室外昼夜 `CanvasModulate` 仅挂室外大世界节点（天然隔离独立室内与 `CanvasLayer` HUD）；夜景路灯/屋窗/萤火用 `CanvasItemMaterial.BLEND_MODE_ADD` 加色破夜。
-   - 篝火小憩与精确坐标读档共用 `GameState.set_custom_spawn` + `SceneTransition` 管道；普通小怪与草丛不进 `world_flags`，关键宝箱/矿簇/Boss/支线持久入 `world_flags`。
-10. **JSON 存档与强类型数组安全**：
-    - 存档只序列化动态状态与物品 ID，绝不固化 `.tres` 静态属性。
-    - GDScript 强类型 `Array[T]` 严禁直赋三元数组或 `JSON.parse_string()` 返回值，必须 `.clear()` 后逐项 `append()` 洗类型，整数经 `int(round(float(v)))` 还原。
-11. **跨场景信号生命周期与 1:1 像素比例**：
-    - 常驻 Autoload（如 `EventBus`）严禁直接 `.connect(func(...))` 挂匿名 Lambda 捕获场景节点（切图销毁后发信号必爆 `previously freed`），必须连接当前节点的具名成员方法。
-    - 非柔光像素精灵严禁小数 `scale`（石门升降等用 `region_rect` 整像素裁切），杜绝大小像素（Mixels）。
+### 目录分层（严禁跨层硬路径引用，如 `get_node("../HUD")`）
+- `project.godot`：像素设置、`InputMap`（代码只认动作名，禁止写死按键）、8 层物理表、4 个 Autoload。
+- `autoload/`：全局单例
+  - `event_bus.gd`：跨模块广播（相机、HUD、地名、对话、打造、任务）
+  - `game_state.gd`：弹窗状态表 `_active_modals`、`world_flags`、装备加成汇总 `get_combat_modifiers()`、3 槽 JSON 存档
+  - `game_feel.gd`：基于 `Time.get_ticks_msec()` 真实毫秒的顿帧与闪避子弹时间
+  - `scene_transition.gd`：室内/洞窟黑屏淡入淡出切图与 `custom_spawn_pos` 落点
+- `core/`：无业务通用底层（`CombatActor`、`DamageData`、`Hitbox`、`Hurtbox`、`Interactable`、`placeholder/`）。
+- `data/`：只读 `.tres` 数据配置；`entities/`、`world/`（`chunks/` 室外无缝拼接区块 + `interiors/` 独立室内）、`ui/`：具体业务内容。
+- **信号边界**：只影响单个个体用节点局部 `signal`；跨模块通知全局用 `EventBus`。
+
+### 8 层 2D 物理碰撞表
+| 层号 | 名称 | 用途 |
+| :---: | :--- | :--- |
+| 1 | `world` | 地形边界、悬崖、树干、静态阻挡 |
+| 2 | `player` | 主角脚底碰撞（翻滚时关闭第 3 层实现穿怪） |
+| 3 | `enemy` | 敌怪、木桩、NPC 实体占位（`collision_mask = 5`，只撞 `world` 与同类） |
+| 4 / 7 | `player_hitbox` ↔ `enemy_hurtbox` | 玩家与友方攻击命中敌方或可破坏物 |
+| 6 / 5 | `enemy_hitbox` ↔ `player_hurtbox` | 敌方攻击命中玩家 |
+| 8 | `interactable` | 按 `E` 交互检测层 |
 
 ---
 
-## 5. AI 美术素材入库最高红线
+## 4. Godot 4 工程防坑清单（改代码必查）
 
-1. **严禁未审直塞 `res://assets/`**：未经制作人明确签字放行“入库”，绝对禁止把任何新生成或刚处理的图片直接写入/覆盖 `res://assets/`；候选图与待审成品一律隔离在 `art_workbench/01_candidates/` 与 `02_staged/`（仅保留同名最新待审版，全部槽位走 `load_first_or_fallback()` 兜底）。
-2. **严禁误用内置生图替代网页端 `Sunburst` / `NB3`**：阶段 ①（Sunburst 抽首版）与按需的阶段 ①.5（NB3 精修/派差分）一律由 AI 写中文优先 Prompt 卡、制作人在网页端手动完成并保存至 `01_candidates/`。
-3. **像素整理、原画保真与省流自检**：非远景像素图必须网格对齐下采样 + Alpha 二值化 + Despill 去杂边，差分图须基准图锁底零漂移；**严禁未经授权手写坐标涂改五官**；每批按类独立开新会话、只读 `1~2` 张合成预览图（`compare` / `ui_mock` / `eyes_6x`）完成首轮视觉自检（严禁直读数 MB 原图）。
-4. **小图止损线、定点直通车与省额度分工**：`32×32` 图标与小摆件/小怪 AI 自主调参封顶 1～2 轮（以 `1x/2x` 剪影清晰为准），制作人明确点名在意的局部细节则 1 轮定点精准修补；阶段 ② 的 **Neon vs Astra 省额度分流细则、Prompt 模板与本地工具命令** 统一见 [NB3与Sunburst美术分工指南.md](docs/NB3与Sunburst美术分工指南.md) 与 [art_workbench/tools/README.md](art_workbench/tools/README.md)。
+1. **俯视角角色模式**：所有角色/敌怪/NPC 的 `CharacterBody2D` 必设 `motion_mode = 1`（`MOTION_MODE_FLOATING`），不用横版默认模式。
+2. **击退与移动分离**：必须写成 `velocity = _move_velocity + _hurt_knockback_velocity`，禁止把击退累乘进移动速度。
+3. **攻击前摇提前转向**：前摇（`TELEGRAPH`）第 1 帧就转好 `AttackPivot` 刷新重叠检测，且地面红圈略宽于实际 `Hitbox`。
+4. **闪避去重**：敌方 `Hitbox` 碰到处于 `is_dodge_evading` 的 `Hurtbox` 时，立刻记入本次攻击的 `_hit_hurtboxes` 并触发 `Hurtbox.dodged`；主角保持 `process_physics_priority = -10`。
+5. **敌怪与 Boss 防卡死**：室外小怪超距 `460px` 休眠，脱战走独立 `RETURN_HOME` 返巢防边界抖动。Boss 蓄力与出招时霸体（受击只闪白微退不进 `HURT`），招后留 `RECOVERY` 破绽；按距离分桶选招，并用 `_same_move_streak` 降权防连放同一招（用 1 次 `×0.45`，连用 2 次归零）。
+6. **跨区块动态生成顺序**：生成投射物/地刺/特效时，先 `add_child()` 入树，再设置 `global_position`。
+7. **数据只读与装备汇总**：`.tres` 运行期只读不改；永久世界状态按 ID 写入 `GameState.world_flags`。装备词条统一由 `GameState.get_combat_modifiers()` 汇总，主角与 UI 共读，禁止在 `player.gd` 里按装备 ID 写 `if`。
+8. **弹窗与可打断读条**：所有弹窗在 `GameState._active_modals` 登记开关，关窗须 `set_input_as_handled()`，同键冲突（如 `Esc`）遵守 `150ms` `was_modal_closed_recently` 冷却。喝药等读条前置拦截满血/空库，读条完成帧才扣道具，中途打断不扣。
+9. **昼夜隔离与切图复用**：室外 `CanvasModulate` 只挂大世界节点（不干扰室内和 `CanvasLayer` HUD）；夜景光源用 `CanvasItemMaterial.BLEND_MODE_ADD` 叠亮。长椅休息与精确读档共用 `GameState.set_custom_spawn` + `SceneTransition`；普通小怪和草丛不进 `world_flags`，关键宝箱/矿簇/Boss/支线持久保存。
+10. **存档与强类型数组**：JSON 存档只存动态状态与物品 ID，不存 `.tres` 静态属性。强类型 `Array[T]` 禁止直赋 JSON 解析结果，必须 `.clear()` 后逐项 `append()`，整数经 `int(round(float(v)))` 还原。
+11. **信号防报错与像素整数比**：Autoload 信号禁止连接捕获场景节点的匿名 Lambda（切图后会报 `previously freed`），必须连到具名成员方法。像素图禁止小数 `scale`（石门升降等改用 `region_rect` 整像素裁切），防止像素颗粒大小不一。
 
 ---
 
-## 6. 代码改动后的必跑无头校验（Godot 4.8）
+## 5. 美术素材安全红线
 
-严禁使用 `-s` 独立 `SceneTree` 脚本校验（会跳过 `[autoload]`），改动代码或场景后请在项目根目录执行以下 PowerShell 校验并确认零报错、零泄漏：
+1. **严禁未经批准写入 `res://assets/`**：原图放 `art_workbench/01_candidates/`，脚本整理后的待审成品放 `art_workbench/02_staged/`（同名只留最新 1 版）；全部素材走 `load_first_or_fallback()` 兜底，制作人签字后才入库。
+2. **严禁擅自替换生图渠道**：禁止用内置生图工具或 API 替代指定网页模型（Sunburst / NB3）；具体网页操作与分工严格按第 1 节“当前启用的生图方案”执行。
+3. **像素整理与自检标准**：非远景像素图必须对齐像素网格、清除半透明脏边（Alpha 二值化）与边缘杂色，差分图保持底图位置不动；**严禁未经授权手动修改五官像素**；自检只读 `1~2` 张合成预览图，不直读原图；`32×32` 图标和小摆件自动调参最多 1～2 轮，制作人点名的局部细节再定向修补。
+
+---
+
+## 6. 改动代码后的必跑无头校验
+
+严禁使用 `-s` 独立脚本校验（会跳过 Autoload）。改完代码或场景后在根目录运行以下 PowerShell 命令，确认零报错：
 
 ```powershell
 $godot = "F:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe"
@@ -128,4 +88,4 @@ $godot = "F:\Godot\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.e
 & $godot --headless --path . --quit-after 3 res://world/interiors/blacksmith_interior.tscn
 ```
 
-若新增或修改了其他独立室内/地下洞窟 `.tscn`，请一并追加 `--quit-after 3 res://<场景路径>` 校验。
+若新增或修改了其他室内/洞窟 `.tscn`，一并追加 `--quit-after 3 res://<场景路径>` 检查。

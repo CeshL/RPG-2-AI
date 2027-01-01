@@ -134,6 +134,7 @@ var _slash_tween: Tween = null
 # 动画与交互
 var _anim_timer: float = 0.0
 var _anim_frame: int = 0
+var _walking := false
 var _nearby_interactables: Array[Interactable] = []
 var _active_interactable: Interactable = null
 var _active_prompt_text: String = ""
@@ -995,18 +996,25 @@ func _update_visuals(delta: float) -> void:
 	ground_shadow.scale = Vector2.ONE * lerpf(1.0, 0.58, h_factor)
 	ground_shadow.modulate.a = lerpf(1.0, 0.45, h_factor)
 
-	# 帧动画节奏（疾跑使用更干脆的 13.5 FPS 冲刺步频）
-	var speed := velocity.length()
-	if state == ActionState.LOCOMOTION and speed > 8.0 and z_height <= 1.0:
-		var fps: float = 13.5 if _is_sprinting else 7.5
+	# 按碰撞后的实际速度走拍。起停清相位，连续换帧保留余量。
+	var speed := get_real_velocity().length()
+	var walking := state == ActionState.LOCOMOTION and speed > 8.0
+	var gait_changed := walking != _walking
+	if gait_changed:
+		_walking = walking
+		_anim_timer = 0.0
+		_anim_frame = 0
+	if walking and z_height <= 1.0:
+		var walk_ratio := clampf(speed / maxf(1.0, move_speed), 0.55, 1.0)
+		var fps := 13.5 if _is_sprinting else 7.6 * walk_ratio
 		_anim_timer += delta * fps
 		if _anim_timer >= 1.0:
-			_anim_timer = 0.0
+			_anim_timer -= 1.0
 			_anim_frame = (_anim_frame + 1) % 4
-	elif state == ActionState.LOCOMOTION:
+	elif state == ActionState.LOCOMOTION and not walking and not gait_changed:
 		_anim_timer += delta * 2.2
 		if _anim_timer >= 1.0:
-			_anim_timer = 0.0
+			_anim_timer -= 1.0
 			_anim_frame = (_anim_frame + 1) % 2
 	elif state == ActionState.DRINKING:
 		_anim_timer += delta * (5.5 if speed > 6.0 else 3.0)
@@ -1027,13 +1035,18 @@ func _refresh_sprite_frame() -> void:
 		pose = "aim"
 	elif state == ActionState.DRINKING:
 		pose = "drink"
-	elif state == ActionState.LOCOMOTION and _is_sprinting and velocity.length() > 12.0:
+	elif _walking and _is_sprinting:
 		pose = "sprint"
-	elif state == ActionState.LOCOMOTION and velocity.length() > 8.0:
+	elif _walking:
 		pose = "walk"
 
 	sprite.texture = PixelArtFactory.get_player_frame(facing_cardinal, pose, _anim_frame)
 	sprite.flip_h = facing_flip_h
+	# 垂直步行（down/up）跨步帧（walk_0 / walk_2）整数下沉 1px，与水平侧走（49/50/49/50）保持一致的上下起伏感
+	var walk_bob_y: float = 0.0
+	if pose == "walk" and z_height <= 1.0 and facing_cardinal != "side" and (_anim_frame == 0 or _anim_frame == 2):
+		walk_bob_y = 1.0
+	sprite.offset = Vector2(0.0, walk_bob_y)
 
 
 func _spawn_sprint_streak(move_dir: Vector2) -> void:
@@ -1141,6 +1154,7 @@ func _spawn_afterimage() -> void:
 	var ghost := Sprite2D.new()
 	ghost.texture = sprite.texture
 	ghost.flip_h = sprite.flip_h
+	ghost.offset = sprite.offset
 	ghost.modulate = Color(0.45, 0.88, 1.0, 0.55)
 	ghost.z_index = z_index - 1
 	parent_node.add_child(ghost)
@@ -1231,6 +1245,9 @@ func teleport_to(world_pos: Vector2) -> void:
 	facing_cardinal = "down"
 	facing_flip_h = false
 	global_position = world_pos
+	_walking = false
+	_anim_frame = 0
+	_anim_timer = 0.0
 	_refresh_sprite_frame()
 
 

@@ -6,6 +6,11 @@ extends Camera2D
 @export var follow_speed: float = 8.5
 @export var mouse_lookahead_max: float = 18.0
 
+const FOCUS_OFFSET := Vector2(0, -12)
+const SNAP_THRESHOLD := 0.5 + 0.15
+var _smooth_pos := Vector2.ZERO
+var _snapped_rel := Vector2i.ZERO
+
 # 非零时，南翼从该凹角向右延伸。室内仍使用普通矩形边界。
 var south_corner := Vector2.ZERO
 var south_bottom := 0
@@ -20,13 +25,13 @@ var _zoom_punch_duration: float = 0.36
 
 
 func _ready() -> void:
+	process_physics_priority = 100
+	process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	# limit_* 可继续在场景里声明。关闭引擎的二次钳制，小房间由下方逐轴居中。
 	limit_enabled = false
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	if not target_path.is_empty():
-		_target = get_node_or_null(target_path) as Node2D
-	if _target != null:
-		global_position = _target.global_position
+		set_target(get_node_or_null(target_path) as Node2D)
 	EventBus.camera_shake_requested.connect(_on_shake_requested)
 	EventBus.perfect_dodge_triggered.connect(_on_perfect_dodge_triggered)
 
@@ -42,27 +47,36 @@ func _on_viewport_resized() -> void:
 
 func set_target(node: Node2D) -> void:
 	_target = node
-	if _target != null:
-		global_position = _target.global_position
+	snap_to_target()
 
 
 func snap_to_target() -> void:
 	if _target != null and is_instance_valid(_target):
-		global_position = _target.global_position + Vector2(0, -12)
+		_smooth_pos = _target.global_position + FOCUS_OFFSET
+		_snapped_rel = Vector2i(FOCUS_OFFSET)
+		global_position = _target.global_position.round() + FOCUS_OFFSET
 		offset = Vector2.ZERO
 		_constrain_view()
 		reset_smoothing()
 		force_update_scroll()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _target != null and is_instance_valid(_target):
 		var look_offset := Vector2.ZERO
 		if not GameState.is_modal_open:
-			var mouse_delta := get_global_mouse_position() - _target.global_position
+			var half := get_viewport_rect().size * 0.5
+			var mouse_delta := (get_viewport().get_mouse_position() - half).clamp(-half, half)
 			look_offset = (mouse_delta * 0.08).limit_length(mouse_lookahead_max)
-		var desired := _target.global_position + Vector2(0, -12) + look_offset
-		global_position = global_position.lerp(desired, clampf(follow_speed * delta, 0.0, 1.0))
+		var pos := _target.global_position
+		_smooth_pos = _smooth_pos.lerp(pos + FOCUS_OFFSET + look_offset, clampf(follow_speed * delta, 0.0, 1.0))
+		# 只量化相对距离。边界、震屏与像素取整都不回写浮点跟随状态。
+		var rel := _smooth_pos - pos
+		if absf(rel.x - _snapped_rel.x) > SNAP_THRESHOLD:
+			_snapped_rel.x = roundi(rel.x)
+		if absf(rel.y - _snapped_rel.y) > SNAP_THRESHOLD:
+			_snapped_rel.y = roundi(rel.y)
+		global_position = pos.round() + Vector2(_snapped_rel)
 
 	if _shake_timer > 0.0:
 		_shake_timer = maxf(0.0, _shake_timer - delta)
@@ -88,6 +102,8 @@ func _process(delta: float) -> void:
 	elif not zoom.is_equal_approx(Vector2.ONE):
 		zoom = Vector2.ONE
 	_constrain_view()
+	# 同一物理帧提交最终视图，避免 Camera2D 内部更新早于脚本。
+	force_update_scroll()
 
 
 func _constrain_view() -> void:
@@ -108,14 +124,14 @@ func _constrain_view() -> void:
 		upper.y = floorf(lerpf(south_corner.y, float(south_bottom), blend))
 		if upper.y > south_corner.y:
 			lower.x = south_corner.x
-	var low := lower + half
-	var high := upper - half
+	var low := (lower + half).ceil()
+	var high := (upper - half).floor()
 	# expand 可能只在某一轴超过房间。先收敛成单点，再分别限制跟随和震屏。
 	if low.x > high.x:
-		low.x = (lower.x + upper.x) * 0.5
+		low.x = roundf((lower.x + upper.x) * 0.5)
 		high.x = low.x
 	if low.y > high.y:
-		low.y = (lower.y + upper.y) * 0.5
+		low.y = roundf((lower.y + upper.y) * 0.5)
 		high.y = low.y
 	global_position = global_position.clamp(low, high)
 	offset = (global_position + offset).clamp(low, high) - global_position
